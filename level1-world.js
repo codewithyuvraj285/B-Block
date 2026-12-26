@@ -7,6 +7,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const step = (p, text) => window.gameLoad?.(p, text);
+await step(12, 'Zameen ban rahi hai');
 const SIZE = 2000, HALF = SIZE / 2;
 const LOW = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const SEG = LOW ? 320 : 480, STEP = SIZE / SEG, N = SEG + 1;
@@ -89,7 +91,10 @@ function shape(x, z) {
   return h;
 }
 const grid = new Float32Array(N * N);
-for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) grid[j * N + i] = shape(i * STEP - HALF, j * STEP - HALF);
+for (let j = 0; j < N; j++) {
+  for (let i = 0; i < N; i++) grid[j * N + i] = shape(i * STEP - HALF, j * STEP - HALF);
+  if (j % 40 === 39) await step(12 + 33 * j / N, 'Pahaad ban rahe hain');
+}
 // same triangle split as PlaneGeometry, so feet sit exactly on the mesh
 function ground(x, z) {
   const gx = Math.min(SEG - 1e-4, Math.max(0, (x + HALF) / STEP)), gz = Math.min(SEG - 1e-4, Math.max(0, (z + HALF) / STEP));
@@ -103,7 +108,7 @@ export const blocked = (x, z) => heightAt(x, z) < -3.6;
 const slopeAt = (x, z) => Math.hypot(ground(x + 4, z) - ground(x - 4, z), ground(x, z + 4) - ground(x, z - 4)) / 8;
 
 /* ---------- 5. long cliff and mountain shadows, ray-marched once ---------- */
-function bakeSun() {
+async function bakeSun() {
   const data = new Uint8Array(N * N), hl = Math.hypot(SUN.x, SUN.z), dx = SUN.x / hl, dz = SUN.z / hl, rise = SUN.y / hl;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i * STEP - HALF, z = j * STEP - HALF, y = Math.max(0, grid[j * N + i]) + 1.5;
@@ -113,11 +118,12 @@ function bakeSun() {
       vis = Math.min(vis, clear / (d * .045) + .5);
     }
     data[j * N + i] = 255 * Math.max(0, Math.min(1, vis));
+    if (i === N - 1 && j % 40 === 39) await step(45 + 20 * j / N, 'Parchhaiyan ban rahi hain');
   }
   const t = new THREE.DataTexture(data, N, N, THREE.RedFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-const sunMap = bakeSun();
+const sunMap = await bakeSun();
 const uni = { uTime: { value: 0 }, uSunMap: { value: sunMap }, uSunDir: { value: SUN } };
 
 // Adds world position, baked sun shadow and optional extras to a standard material.
@@ -253,7 +259,7 @@ function buildTerrain(group) {
     c.mesh = new THREE.Mesh(c.low, mat); c.mesh.receiveShadow = true; group.add(c.mesh);
     let lo = 1e9, hi = -1e9;
     for (let j = c.cj * CQ; j <= (c.cj + 1) * CQ; j++) for (let i = c.ci * CQ; i <= (c.ci + 1) * CQ; i++) { const h = grid[j * N + i]; if (h < lo) lo = h; if (h > hi) hi = h; }
-    c.box = new THREE.Box3(new THREE.Vector3(c.x0 - 15, lo - 10, c.z0 - 15), new THREE.Vector3(c.x0 + CS + 15, hi + 40, c.z0 + CS + 15));
+    c.box = new THREE.Box3(new THREE.Vector3(c.x0 - 15, lo - 10, c.z0 - 15), new THREE.Vector3(c.x0 + CS + 15, hi + 85, c.z0 + CS + 15));
   }
 }
 
@@ -376,15 +382,15 @@ function stream(camera, focus, instant) {
 const busy = (x, z, pad = 0) => roadDist(x, z) < 6 + pad || Math.hypot(x + 570, z - 170) < 125 || Math.hypot(x - 390, z - 460) < 90 || Math.hypot(x + 730, z - 740) < 55 || Math.hypot(x + 560, z - 280) < 32;
 
 function buildForest(group) {
-  const want = LOW ? 1900 : 3600, spots = [], r = rng(5);
+  const want = LOW ? 1300 : 2500, spots = [], r = rng(5);
   const dense = [[-520,-410,400], [-820,330,220], [-260,540,160], [-800,520,170], [-230,330,70], [650,-520,420]];
   for (let guard = 0; spots.length < want && guard < 90000; guard++) {
     let x, z;
     if (guard % 3 === 0) { const [cx, cz, rad] = dense[(guard / 3) % dense.length | 0], a = r() * 6.283, q = Math.sqrt(r()) * rad; x = cx + Math.cos(a) * q; z = cz + Math.sin(a) * q; }
     else { x = r() * 1960 - 980; z = r() * 1960 - 980; if (fbm(x * .008, z * .008) < .5) continue; }
     const h = ground(x, z);
-    if (h < 2.5 || h > 150 || slopeAt(x, z) > .8 || busy(x, z, 5)) continue;
-    spots.push({ x, z, s: .6 + r() * .75, sy: .85 + r() * .4, ry: r() * 6.28, c: new THREE.Color().setHSL(.24 + r() * .09, .2 + r() * .2, .62 + r() * .25) });
+    if (h < 2.5 || h > 150 || slopeAt(x, z) > .8 || busy(x, z, 11)) continue;
+    spots.push({ x, z, s: (.6 + r() * .75) * 1.75, sx: .85, sy: .9 + r() * .4, ry: r() * 6.28, c: new THREE.Color().setHSL(.24 + r() * .09, .2 + r() * .2, .62 + r() * .25) });
   }
   const leaf = patch(new THREE.MeshStandardMaterial({ map: needleTex, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, alphaToCoverage: true }), { card: true, sway: .012, glow: .1 });
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needleTex, alphaTest: .4 });
@@ -479,6 +485,7 @@ function buildBoulders(group) {
 }
 
 /* ---------- 10. village with glowing windows ---------- */
+const HOUSE = 1.85;
 function buildVillage(group) {
   const plaster = std(0xc9b89a, { map: dirtTex, bumpMap: dirtTex, bumpScale: 1 });
   const stone = rockMat(), timber = std(0x4a3123, { map: dirtTex });
@@ -492,7 +499,7 @@ function buildVillage(group) {
   const add = (par, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; par.add(m); return m; };
   const box = (par, x, y, z, sx, sy, sz, mat) => add(par, new THREE.BoxGeometry(sx, sy, sz), mat, x, y, z);
   function house(x, z, s, turn) {
-    const g = new THREE.Group(); g.position.set(x, ground(x, z), z); g.rotation.y = turn; g.scale.setScalar(s); group.add(g);
+    const g = new THREE.Group(); g.position.set(x, ground(x, z), z); g.rotation.y = turn; g.scale.setScalar(s * HOUSE); group.add(g);
     const w = 13, d = 10, h = 7;
     box(g, 0, 0, 0, w + .8, 3, d + .8, stone); box(g, 0, h / 2 + 1, 0, w, h, d, plaster);
     for (const bx of [-w / 2, -w / 6, w / 6, w / 2]) for (const bz of [-d / 2, d / 2]) box(g, bx, h / 2 + 1, bz, .55, h, .55, timber);
@@ -512,16 +519,17 @@ function buildVillage(group) {
     for (const px of [-4.1, 4.1]) { window_(px, 4.2, d / 2 + .1, 0); window_(px, 4.2, -d / 2 - .1, Math.PI); }
     window_(w / 2 + .1, 4.2, 0, Math.PI / 2); window_(-w / 2 - .1, 4.2, 0, -Math.PI / 2); window_(w / 2 + .1, 10, 0, Math.PI / 2);
   }
-  for (let i = 0; i < 19; i++) {
-    const a = i * 2.4, q = 38 + (i % 4) * 21, x = -570 + Math.cos(a) * q, z = 170 + Math.sin(a) * q;
-    if (roadDist(x, z) < 7) continue;
-    house(x, z, .85 + (i % 3) * .13, Math.atan2(-570 - x, 170 - z));
+  const placed = [[-488, 282, 1.05, -2.6], [-645, 288, 1, 2.6]];
+  for (let i = 0; i < 400 && placed.length < 17; i++) {
+    const a = i * 2.4, q = 34 + (i * 37) % 135, x = -570 + Math.cos(a) * q, z = 170 + Math.sin(a) * q;
+    if (roadDist(x, z) < 19 || ground(x, z) < 3 || slopeAt(x, z) > .25 || placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 45)) continue;
+    placed.push([x, z, .88 + (i % 3) * .1, Math.atan2(-570 - x, 170 - z)]);
   }
-  house(-505, 268, 1.1, -2.6); house(-628, 274, 1, 2.6);
+  for (const p of placed) house(...p);
   // fences and lantern posts
   for (let i = 0; i < 16; i++) { const x = -668 + i * 11, z = 78, y = ground(x, z); box(group, x, y + 1.4, z, .7, 3, .7, timber); if (i < 15) { box(group, x + 5.5, y + 2.2, z, 11, .35, .3, timber); box(group, x + 5.5, y + 1.2, z, 11, .35, .3, timber); } }
   for (const [x, z] of [[-585,178], [-552,160], [-572,215], [-570,248], [-548,290], [-520,120]]) {
-    const y = ground(x, z); box(group, x, y + 3.5, z, .5, 7, .5, timber); add(group, new THREE.SphereGeometry(.7, 10, 8), glass, x, y + 7.4, z).castShadow = false;
+    const y = ground(x, z); box(group, x, y + 6, z, .7, 12, .7, timber); add(group, new THREE.SphereGeometry(1, 10, 8), glass, x, y + 12.6, z).castShadow = false;
   }
   // wooden jetty into the lake
   for (let i = 0; i < 14; i++) { const z = 276 + i * 4.2; box(group, -558, 1.4, z, 7, .5, 3.9, timber); if (i % 3 === 0) for (const s of [-3.4, 3.4]) box(group, -558 + s, -1.5, z, .7, 7, .7, timber); }
@@ -675,7 +683,7 @@ function reliefMap() {
 }
 
 /* ---------- assembly ---------- */
-export function createWorld(renderer, scene, camera) {
+export async function createWorld(renderer, scene, camera) {
   const group = new THREE.Group(); scene.add(group);
   renderer.toneMappingExposure = .95;
   camera.far = 6000; camera.updateProjectionMatrix();
@@ -688,15 +696,21 @@ export function createWorld(renderer, scene, camera) {
   scene.add(sun, sun.target);
 
   const sky = buildSky(); scene.add(sky);
+  await step(66, 'Textures ban rahe hain');
   buildTerrain(group);
+  await step(70, 'Jungle ug raha hai');
   buildForest(group);
+  await step(76, 'Ghaas aur phool');
   const grass = buildGrass(group);
   buildFlowers(group);
+  await step(80, 'Patthar');
   buildBoulders(group);
+  await step(84, 'Gaon bas raha hai');
   const town = new THREE.Group(); group.add(town);
   buildVillage(town);
   buildLandmarks(town);
   weld(town);
+  await step(90, 'Jheel aur kohra');
   scene.add(buildWater(grass.mesh));
 
   const size = new THREE.Vector2();
@@ -712,6 +726,7 @@ export function createWorld(renderer, scene, camera) {
   }
   resize();
 
+  await step(94, 'World map');
   const focus = new THREE.Vector3(), actors = []; let first = true; let last = performance.now(), W = size.x, H = size.y;
   return {
     reliefMap: reliefMap(),
