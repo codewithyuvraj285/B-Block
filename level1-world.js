@@ -5,11 +5,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIZE = 2000, HALF = SIZE / 2;
 const LOW = matchMedia('(pointer: coarse)').matches || innerWidth < 720;
 const SEG = LOW ? 320 : 480, STEP = SIZE / SEG, N = SEG + 1;
 export const SUN = new THREE.Vector3(-0.74, 0.34, 0.55).normalize();
+// Only what the camera can see is kept loaded. VIEW = how far trees, rocks and houses are drawn.
+export const VIEW = LOW ? 420 : 650;
+const CHUNKS = 10, CS = SIZE / CHUNKS, CQ = SEG / CHUNKS, NEAR = 110;
+const chunks = [];
+for (let cj = 0; cj < CHUNKS; cj++) for (let ci = 0; ci < CHUNKS; ci++) chunks.push({ ci, cj, x0: ci * CS - HALF, z0: cj * CS - HALF, layers: [], statics: [], live: null, hi: null, low: null, mesh: null, idle: 0 });
+const chunkAt = (x, z) => chunks[Math.min(CHUNKS - 1, Math.max(0, Math.floor((z + HALF) / CS))) * CHUNKS + Math.min(CHUNKS - 1, Math.max(0, Math.floor((x + HALF) / CS)))];
 const LAKE = { x: -550, z: 420, r: 140 };
 const RIVER = [[-950,-30],[-700,-5],[-470,60],[-220,15],[20,70],[260,40],[500,120],[770,100],[980,180]];
 const BRIDGES = [[-210, 30], [470, 108]];
@@ -185,11 +192,31 @@ const pathTex = canvasTex(1024, (g, S) => {
 pathTex.flipY = false;
 
 /* ---------- terrain ---------- */
-function buildTerrain() {
-  const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG); geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, grid[i]);
-  geo.computeVertexNormals();
+function chunkGeo(c, stride) {
+  const q = CQ / stride, n = q + 1, pos = [], nor = [], idx = [], nv = new THREE.Vector3();
+  const vert = (gi, gj, drop) => {
+    const x = gi * STEP - HALF, z = gj * STEP - HALF;
+    const at = (i, j) => grid[Math.min(SEG, Math.max(0, j)) * N + Math.min(SEG, Math.max(0, i))];
+    pos.push(x, at(gi, gj) - drop, z);
+    nv.set(at(gi - 1, gj) - at(gi + 1, gj), 2 * STEP, at(gi, gj - 1) - at(gi, gj + 1)).normalize(); nor.push(nv.x, nv.y, nv.z);
+  };
+  const I = i => c.ci * CQ + i * stride, J = j => c.cj * CQ + j * stride;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) vert(I(i), J(j), 0);
+  for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) { const a = j * n + i, b = a + n, cc = b + 1, d = a + 1; idx.push(a, b, d, b, cc, d); }
+  // skirts hide the seam between a coarse chunk and a fine one
+  const rim = [];
+  for (let i = 0; i < q; i++) rim.push([i, 0]);
+  for (let j = 0; j < q; j++) rim.push([q, j]);
+  for (let i = q; i > 0; i--) rim.push([i, q]);
+  for (let j = q; j > 0; j--) rim.push([0, j]);
+  const base = pos.length / 3;
+  for (const [i, j] of rim) vert(I(i), J(j), 14);
+  rim.forEach(([i, j], k) => { const m = (k + 1) % rim.length, [i2, j2] = rim[m], a = j * n + i, b = j2 * n + i2; idx.push(a, b, base + k, b, base + m, base + k); });
+  const g = new THREE.BufferGeometry(); g.setIndex(idx);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.computeBoundingSphere(); return g;
+}
+function buildTerrain(group) {
   const mat = new THREE.MeshStandardMaterial({ roughness: .96 }); mat.userData.key = 'terrain';
   patch(mat, { extra: s => {
     Object.assign(s.uniforms, { tRock: { value: rockTex }, tGrass: { value: grassTex }, tMoss: { value: mossTex }, tSnow: { value: snowTex }, tDirt: { value: dirtTex }, tPath: { value: pathTex } });
@@ -221,7 +248,13 @@ function buildTerrain() {
         vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
         normal = normalize(abs(det) * normal - sign(det) * (dFdx(bumpH) * r1 + dFdy(bumpH) * r2));`);
   } });
-  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = true; return m;
+  for (const c of chunks) {
+    c.low = chunkGeo(c, CQ / 8);
+    c.mesh = new THREE.Mesh(c.low, mat); c.mesh.receiveShadow = true; group.add(c.mesh);
+    let lo = 1e9, hi = -1e9;
+    for (let j = c.cj * CQ; j <= (c.cj + 1) * CQ; j++) for (let i = c.ci * CQ; i <= (c.ci + 1) * CQ; i++) { const h = grid[j * N + i]; if (h < lo) lo = h; if (h > hi) hi = h; }
+    c.box = new THREE.Box3(new THREE.Vector3(c.x0 - 15, lo - 10, c.z0 - 15), new THREE.Vector3(c.x0 + CS + 15, hi + 40, c.z0 + CS + 15));
+  }
 }
 
 /* ---------- 3. alpha-cut pine foliage ---------- */
@@ -278,11 +311,15 @@ function pineGeometry() {
   return merge(list);
 }
 
-function instanceChunks(parent, spots, geo, mat, { shadow = true, depth, cell = 500 } = {}) {
-  const chunks = new Map(), d = new THREE.Object3D(), col = new THREE.Color();
-  for (const s of spots) { const k = Math.floor(s.x / cell) + ',' + Math.floor(s.z / cell); (chunks.get(k) || chunks.set(k, []).get(k)).push(s); }
-  const out = [];
-  for (const list of chunks.values()) {
+function instanceChunks(parent, spots, geo, mat, { shadow = true, depth } = {}) {
+  const byChunk = new Map();
+  for (const s of spots) { const c = chunkAt(s.x, s.z); (byChunk.get(c) || byChunk.set(c, []).get(c)).push(s); }
+  for (const [c, list] of byChunk) c.layers.push({ parent, list, geo, mat, shadow, depth });
+}
+function loadChunk(c) {
+  const d = new THREE.Object3D(), col = new THREE.Color();
+  c.hi = chunkGeo(c, 1); c.mesh.geometry = c.hi; c.mesh.castShadow = true;
+  c.live = c.layers.map(({ parent, list, geo, mat, shadow, depth }) => {
     const m = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((s, i) => {
       d.position.set(s.x, s.y ?? ground(s.x, s.z) - .4, s.z); d.rotation.set(s.rx || 0, s.ry || 0, s.rz || 0);
@@ -290,10 +327,52 @@ function instanceChunks(parent, spots, geo, mat, { shadow = true, depth, cell = 
       if (s.c) m.setColorAt(i, col.set(s.c));
     });
     m.computeBoundingSphere(); m.castShadow = shadow; m.receiveShadow = true; if (depth) m.customDepthMaterial = depth;
-    parent.add(m); out.push(m);
-  }
-  return out;
+    parent.add(m); return m;
+  });
 }
+function unloadChunk(c) {
+  for (const m of c.live) { m.parent.remove(m); m.dispose(); }
+  c.live = null; c.mesh.geometry = c.low; c.mesh.castShadow = false; c.hi.dispose(); c.hi = null;
+}
+// Village and ruins are hundreds of small boxes: weld them into one mesh per material per chunk.
+function weld(group) {
+  group.updateMatrixWorld(true);
+  const bins = new Map(), at = new THREE.Vector3(), old = [];
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); g.boundingBox.getCenter(at); old.push(o.geometry);
+    const c = chunkAt(at.x, at.z), key = c.ci + ',' + c.cj + ',' + o.material.uuid + o.castShadow;
+    (bins.get(key) || bins.set(key, { c, mat: o.material, cast: o.castShadow, list: [] }).get(key)).list.push(g);
+  });
+  group.clear(); old.forEach(g => g.dispose());
+  for (const { c, mat, cast, list } of bins.values()) {
+    const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = cast; m.receiveShadow = true; m.visible = false;
+    group.add(m); c.statics.push(m); list.forEach(g => g.dispose());
+  }
+}
+
+const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), flat = new THREE.Vector3();
+let lastStream = 0;
+function stream(camera, focus, instant) {
+  camera.updateMatrixWorld();
+  frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const now = performance.now(), dt = lastStream ? (now - lastStream) / 1000 : 0; lastStream = now;
+  const queue = [];
+  for (const c of chunks) {
+    const dist = p => Math.hypot(Math.max(c.x0 - p.x, 0, p.x - c.x0 - CS), Math.max(c.z0 - p.z, 0, p.z - c.z0 - CS));
+    const d = dist(camera.position), close = dist(focus) < NEAR, seen = d < VIEW && frustum.intersectsBox(c.box);
+    const want = seen || close;
+    c.dist = d;
+    if (want) { c.idle = 0; if (!c.live) queue.push(c); }
+    else if (c.live) { c.idle += dt; if (c.idle > 2.5 || d > VIEW + 150) unloadChunk(c); }
+    for (const m of c.statics) m.visible = d < VIEW || close;
+  }
+  // nearest first, a few per frame so turning the camera never freezes the game
+  queue.sort((a, b) => a.dist - b.dist);
+  for (const c of instant ? queue : queue.slice(0, 2)) loadChunk(c);
+}
+
 const busy = (x, z, pad = 0) => roadDist(x, z) < 6 + pad || Math.hypot(x + 570, z - 170) < 125 || Math.hypot(x - 390, z - 460) < 90 || Math.hypot(x + 730, z - 740) < 55 || Math.hypot(x + 560, z - 280) < 32;
 
 function buildForest(group) {
@@ -309,10 +388,10 @@ function buildForest(group) {
   }
   const leaf = patch(new THREE.MeshStandardMaterial({ map: needleTex, alphaTest: .4, side: THREE.DoubleSide, roughness: 1, alphaToCoverage: true }), { card: true, sway: .012, glow: .1 });
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: needleTex, alphaTest: .4 });
-  instanceChunks(group, spots, pineGeometry(), leaf, { depth, cell: 400 });
+  instanceChunks(group, spots, pineGeometry(), leaf, { depth });
   const trunk = new THREE.CylinderGeometry(.12, .85, 25, 6); trunk.translate(0, 12.5, 0);
   const bark = std(0x8a6f58, { map: rockTex });
-  instanceChunks(group, spots.map(s => ({ ...s, c: null })), trunk, bark, { cell: 400 });
+  instanceChunks(group, spots.map(s => ({ ...s, c: null })), trunk, bark);
 }
 
 /* ---------- 4. grass tufts, one mesh copied thousands of times ---------- */
@@ -329,15 +408,24 @@ function buildGrass(group) {
   const mat = patch(new THREE.MeshStandardMaterial({ map: tuft, alphaTest: .35, side: THREE.DoubleSide, roughness: 1, alphaToCoverage: true }), { card: true, sway: .11, glow: .12 });
   const R = LOW ? 130 : 210, CELL = LOW ? 3.6 : 3, max = Math.ceil(Math.PI * R * R / (CELL * CELL));
   const mesh = new THREE.InstancedMesh(merge(quads), mat, max); mesh.receiveShadow = true; mesh.frustumCulled = false; group.add(mesh);
-  const d = new THREE.Object3D(); let lx = 1e9, lz = 1e9;
-  return { mesh, update(px, pz) {
-    if (Math.hypot(px - lx, pz - lz) < 18) return; lx = px; lz = pz;
+  const d = new THREE.Object3D(), spot = new Map(), fwd = new THREE.Vector3(); let lx = 1e9, lz = 1e9, ly = 1e9;
+  return { mesh, update(px, pz, camera) {
+    camera.getWorldDirection(fwd);
+    const yaw = Math.atan2(fwd.x, fwd.z), turn = Math.abs(Math.atan2(Math.sin(yaw - ly), Math.cos(yaw - ly)));
+    if (Math.hypot(px - lx, pz - lz) < 14 && turn < .16) return; lx = px; lz = pz; ly = yaw;
+    const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + .5, cos = Math.cos(Math.min(Math.PI, half));
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    if (spot.size > 60000) spot.clear();
     let n = 0; const c = Math.ceil(R / CELL), ci = Math.round(px / CELL), cj = Math.round(pz / CELL);
     for (let j = cj - c; j <= cj + c; j++) for (let i = ci - c; i <= ci + c; i++) {
       const x = (i + hash(i, j) - .5) * CELL, z = (j + hash(j + 991, i) - .5) * CELL, dist = Math.hypot(x - px, z - pz);
       if (dist > R || n >= max) continue;
-      const h = ground(x, z);
-      if (h < 1.2 || h > 105 || slopeAt(x, z) > .65 || roadDist(x, z) < 1) continue;
+      const ex = x - camera.position.x, ez = z - camera.position.z;
+      if (dist > 45 && ex * fx + ez * fz < cos * Math.hypot(ex, ez)) continue;
+      const key = i * 4099 + j;
+      let h = spot.get(key);
+      if (h === undefined) { h = ground(x, z); if (h < 1.2 || h > 105 || slopeAt(x, z) > .65 || roadDist(x, z) < 1) h = null; spot.set(key, h); }
+      if (h === null) continue;
       const fade = 1 - smooth(R * .65, R, dist), s = (.45 + hash(i + 7, j + 3) * .75) * fade;
       if (s < .08) continue;
       d.position.set(x, h - .15, z); d.rotation.set(0, hash(i + 3, j) * 6.28, 0); d.scale.setScalar(s); d.updateMatrix(); mesh.setMatrixAt(n++, d.matrix);
@@ -493,7 +581,7 @@ function waterNormals() {
   const t = new THREE.DataTexture(data, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
-function buildWater(hideDuringMirror) {
+function buildWater(grass) {
   const res = LOW ? 512 : 1024, normals = waterNormals();
   const water = new Reflector(new THREE.PlaneGeometry(SIZE, SIZE), { textureWidth: res, textureHeight: res, clipBias: .003, multisample: 0, shader: {
     name: 'LakeShader',
@@ -517,7 +605,11 @@ function buildWater(hideDuringMirror) {
   water.rotation.x = -Math.PI / 2;
   const u = water.material.uniforms; u.tNormal.value = normals; u.uTime = uni.uTime; u.uSunDir.value.copy(SUN);
   const mirror = water.onBeforeRender;
-  water.onBeforeRender = (...args) => { hideDuringMirror.forEach(o => o.visible = false); mirror.apply(water, args); hideDuringMirror.forEach(o => o.visible = true); };
+  water.onBeforeRender = (...args) => {
+    const hide = [grass];
+    for (const c of chunks) if (c.live && c.dist > 320) hide.push(...c.live.filter(m => m.visible));
+    hide.forEach(o => o.visible = false); mirror.apply(water, args); hide.forEach(o => o.visible = true);
+  };
   return water;
 }
 
@@ -590,23 +682,25 @@ export function createWorld(renderer, scene, camera) {
 
   scene.add(new THREE.HemisphereLight(0xb6c4f2, 0x72583c, 1.85));
   const sun = new THREE.DirectionalLight(0xffb366, 3.9);
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(LOW ? 2048 : 3072);
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -230; sc.right = sc.top = 230; sc.near = 50; sc.far = 1400;
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(2048);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = LOW ? -130 : -170; sc.right = sc.top = LOW ? 130 : 170; sc.near = 50; sc.far = 1400;
   sun.shadow.bias = -.0004; sun.shadow.normalBias = 1.2; sun.shadow.radius = 4;
   scene.add(sun, sun.target);
 
   const sky = buildSky(); scene.add(sky);
-  group.add(buildTerrain());
+  buildTerrain(group);
   buildForest(group);
   const grass = buildGrass(group);
   buildFlowers(group);
   buildBoulders(group);
-  buildVillage(group);
-  buildLandmarks(group);
-  scene.add(buildWater([grass.mesh]));
+  const town = new THREE.Group(); group.add(town);
+  buildVillage(town);
+  buildLandmarks(town);
+  weld(town);
+  scene.add(buildWater(grass.mesh));
 
   const size = new THREE.Vector2();
-  const sceneRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+  const sceneRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: LOW ? 2 : 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const composer = new EffectComposer(renderer);
   const fog = new ShaderPass(FogShader, 'none'); composer.addPass(fog);
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .6, .5, 1.25); composer.addPass(bloom);
@@ -618,10 +712,12 @@ export function createWorld(renderer, scene, camera) {
   }
   resize();
 
-  const focus = new THREE.Vector3(); let last = performance.now(), W = size.x, H = size.y;
+  const focus = new THREE.Vector3(), actors = []; let first = true; let last = performance.now(), W = size.x, H = size.y;
   return {
     reliefMap: reliefMap(),
     resize,
+    // Call once for every character you add: it is only drawn while it is within view distance.
+    track(object) { actors.push({ object, parent: object.parent || scene }); return object; },
     render(playerPos) {
       const now = performance.now(); uni.uTime.value += Math.min(.05, (now - last) / 1000); last = now;
       renderer.getDrawingBufferSize(size); if (size.x !== W || size.y !== H) { W = size.x; H = size.y; resize(); }
@@ -630,8 +726,12 @@ export function createWorld(renderer, scene, camera) {
       // 5. soft shadow box follows the player, snapped so edges do not shimmer
       focus.set(Math.round(playerPos.x / 4) * 4, Math.round(playerPos.y / 4) * 4, Math.round(playerPos.z / 4) * 4);
       sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN, 700);
-      grass.update(playerPos.x, playerPos.z);
-      camera.updateMatrixWorld();
+      grass.update(playerPos.x, playerPos.z, camera);
+      stream(camera, playerPos, first); first = false;
+      for (const a of actors) {
+        const near = a.object.position.distanceTo(camera.position) < VIEW;
+        if (!near && a.object.parent) a.parent.remove(a.object); else if (near && !a.object.parent) a.parent.add(a.object);
+      }
       renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
       const u = fog.uniforms; u.tScene.value = sceneRT.texture; u.tDepth.value = sceneRT.depthTexture;
       u.uInvProj.value.copy(camera.projectionMatrixInverse); u.uCamWorld.value.copy(camera.matrixWorld); u.uCam.value.copy(camera.position);
