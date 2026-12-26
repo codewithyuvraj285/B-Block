@@ -1,0 +1,5 @@
+SHADOW REBIRTH — PHASE 06
+
+All ten separate HTML chapter pages are retained. This phase adds a deterministic chapter-seeded terrain shaping layer to each chapter, preserving the previous world landmarks while varying ridges, basins and rolling terrain. Chapters 2–10 now summon a large Chapter Guardian after six ordinary enemy defeats; the exit gate opens only after the guardian is defeated. The guardian has its own larger procedural body, horns, aura, increased health and XP reward.
+
+Run through a local web server or static host with internet access for the Three.js CDN import. Browser gameplay and mobile device testing are still required.

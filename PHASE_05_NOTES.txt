@@ -1,0 +1,7 @@
+SHADOW REBIRTH — PHASE 05
+
+All ten chapter pages remain separate HTML pages. Chapters 2–10 now receive unique procedural landmark geometry and chapter-specific atmosphere palettes: Hollow Ruins (pillars), Cursed Forest (dead trees), Frostfang (crystals), River of Wraiths (spectral crystals), Broken Statue Valley (monument pillars), Ashen Caverns (crystal formations and columns), Drowned Fortress (towers and ramparts), Wraithbound Wastes (broken monoliths), Shadow Citadel (citadel towers).
+
+The existing shared terrain and combat systems are retained. This phase adds chapter-specific visual dressing; it does not yet provide fully independent terrain meshes, bespoke boss AI, or browser-tested gameplay.
+
+Open chapters.html or index.html. Preserve levels/ directory when hosting. Three.js CDN requires internet.

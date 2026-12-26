@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SHADOW REBIRTH — Level 4: Frostfang Mountains</title>
+<style>
+:root{--violet:#b69aff;--panel:#090d19df}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b14;color:#eef2ff;font-family:Inter,system-ui,Arial}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;padding:13px;display:flex;flex-direction:column;justify-content:space-between}.row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.panel{background:var(--panel);border:1px solid #a78bfa66;border-radius:12px;padding:9px 12px;backdrop-filter:blur(9px);box-shadow:0 7px 25px #0008}.brand{font-weight:900;letter-spacing:2px;color:#e4dcff}.small{font-size:10px;color:#aab1c4;margin-top:3px}.stats{width:205px}.line{display:flex;justify-content:space-between;font-size:11px;margin:3px 0}.bar{height:7px;background:#293047;border-radius:8px;overflow:hidden;margin:4px 0 7px}.fill{height:100%;background:linear-gradient(90deg,#e04459,#fb8c9a)}#xpbar{background:linear-gradient(90deg,#7138ce,#c4a6ff)}#objective{font-size:11px;line-height:1.5;max-width:300px}#objective b{color:#d5c4ff}#minimap{width:158px;height:116px;display:block;border:1px solid #a78bfa88;border-radius:7px;background:#07101b}#toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:#17132b;border:1px solid #a78bfa;padding:11px 17px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;font-weight:700;font-size:12px;text-align:center}#start,#mapModal{position:fixed;inset:0;background:radial-gradient(ellipse,#222044eF,#050711f5);display:grid;place-items:center;padding:18px;z-index:5}.card{max-width:570px;width:100%;background:#0c1020;border:1px solid #8b5cf688;border-radius:18px;padding:25px;text-align:center;box-shadow:0 20px 80px #000b}h1{font-size:clamp(28px,6vw,48px);letter-spacing:3px;color:#e2d9ff;margin:8px 0}button{border:1px solid #b69aff66;border-radius:9px;padding:10px 17px;background:linear-gradient(100deg,#6330b5,#9333ea);color:white;font-weight:800;cursor:pointer}#mapModal{display:none;z-index:4}#worldmap{width:min(88vw,720px);height:auto;aspect-ratio:1.2;background:#111c25;border:1px solid #a78bfa;border-radius:12px}.mapbox{width:min(90vw,760px);text-align:center}.mapbox p{font-size:12px;color:#cbd5e1}#mobile{display:none;touch-action:none;position:fixed;bottom:18px;left:14px;right:14px;justify-content:space-between;pointer-events:none}.pad,.actions{pointer-events:auto}.pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:3px}.pad button,.actions button{padding:0;background:#11182cdd;font-size:13px}.actions{display:flex;align-items:end;gap:6px}.actions button{width:48px;height:48px;border-radius:50%}#help{font-size:10px;color:#cbd5e1}@media(max-width:720px){#mobile{display:flex}.stats{width:155px}.panel{padding:7px 9px}#minimap{width:120px;height:90px}.small{font-size:9px}#objective{max-width:185px;font-size:10px}#help{display:none}}
+#levelComplete{display:none;position:fixed;inset:0;z-index:8;background:#050711eF;place-items:center;padding:18px}.level-card{max-width:520px;width:100%;padding:28px;border:1px solid #b69aff;border-radius:18px;background:linear-gradient(145deg,#17132b,#090d19);text-align:center;box-shadow:0 20px 90px #000c}.level-card h2{color:#e4dcff;letter-spacing:2px}.level-card p{color:#cbd5e1;line-height:1.6}#levelComplete button{margin:7px}
+
+#combatHud{position:fixed;top:105px;left:50%;transform:translateX(-50%);width:min(390px,76vw);pointer-events:none;z-index:2;text-align:center}
+#bossHud{display:none;background:#100b19e8;border:1px solid #d8a2ff88;border-radius:10px;padding:7px 12px;box-shadow:0 8px 26px #0009}
+.bossTitle{font-size:11px;font-weight:900;letter-spacing:2px;color:#f1d7ff}.bossTrack{height:9px;background:#35243e;border-radius:9px;overflow:hidden;margin:5px 0}.bossTrack i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#8c35bb,#ff6c8c);transition:width .12s}.bossHp{font-size:10px}
+#attackWarning{position:fixed;left:50%;top:27%;transform:translateX(-50%);z-index:3;color:#ffe2a8;background:#32151beF;border:1px solid #ff697d;padding:9px 16px;border-radius:9px;font-size:12px;font-weight:900;letter-spacing:1px;opacity:0;transition:opacity .12s;pointer-events:none}
+@media(max-width:720px){#combatHud{top:138px;width:min(300px,66vw)}#attackWarning{top:34%;font-size:10px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>
+#inventoryButton{display:none;pointer-events:auto;position:fixed;right:18px;top:18px;z-index:30;background:linear-gradient(135deg,#28143f,#120d1d);border:1px solid #8b55c7;color:#e9d7ff;padding:10px 14px;border-radius:8px;font:700 11px/1 Arial;letter-spacing:1px;box-shadow:0 4px 20px #0009}
+#inventoryPanel{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:12px;background:#05030bd9;backdrop-filter:blur(7px);color:#e9e2f2;font-family:Arial,sans-serif}
+#inventoryPanel.open{display:flex}.invWindow{width:min(980px,100%);max-height:min(92dvh,760px);display:flex;flex-direction:column;background:linear-gradient(145deg,#171321,#0c0b12 65%);border:1px solid #69458a;border-radius:13px;box-shadow:0 20px 70px #000c;overflow:hidden}
+.invHeader{display:flex;align-items:center;gap:16px;padding:15px 19px;border-bottom:1px solid #49345e;background:#21182d}.invHeader small{color:#a98bc4;letter-spacing:2px;font-size:9px}.invHeader h2{margin:4px 0 0;font-size:22px;letter-spacing:3px}.invCurrency{margin-left:auto;color:#f0ca78;font-weight:bold}.invHeader button{background:none;color:#eee;border:1px solid #76558e;border-radius:6px;font-size:24px;width:36px;height:36px}
+.invTabs{display:flex;gap:5px;padding:9px 12px;overflow-x:auto;border-bottom:1px solid #30253c}.invTabs button{white-space:nowrap;background:#171320;color:#bdb1c9;border:1px solid #443451;border-radius:5px;padding:9px 11px;font-size:9px;letter-spacing:.7px}.invTabs button.active{background:#46266a;color:white;border-color:#a56bd8}
+.invBody{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,.8fr);gap:12px;padding:12px;min-height:0;overflow:hidden}.invLeft{display:flex;flex-direction:column;min-height:0}.invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;overflow:auto;min-height:220px;padding:2px}.invSlot{position:relative;min-height:82px;background:linear-gradient(145deg,#211b2c,#111019);border:1px solid var(--rarity);border-radius:7px;color:#eee;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:inset 0 0 12px color-mix(in srgb,var(--rarity) 12%,transparent)}.invSlot.selected{outline:2px solid #d9b2ff;background:#342044}.invIcon{font-size:23px;color:var(--rarity)}.invName{font-size:10px;text-align:center;line-height:1.2}.invQty{position:absolute;right:5px;top:4px;font-size:10px;color:#f1d38b}.invHint,.invFooter{font-size:9px;color:#887c96;letter-spacing:.8px;padding:9px}.invRight{border-left:1px solid #382b46;padding-left:12px;overflow:auto;min-height:0}.invSectionTitle{font-size:10px;letter-spacing:1.6px;color:#b68ce0;border-bottom:1px solid #473653;padding:8px 0;margin:2px 0 7px}.invDetail{min-height:100px}.invDetail h3{font-size:16px;margin:6px 0}.invDetail p{font-size:11px;line-height:1.45;color:#bcb2c8;margin:6px 0}.detailRarity{font-size:9px;letter-spacing:1px;text-transform:uppercase}.detailStats{font-size:10px;color:#e4c98d;line-height:1.5}.detailActions{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.detailActions button{background:#5c3280;border:1px solid #a879d2;color:white;border-radius:5px;padding:8px 12px;font-size:10px}.detailActions button:disabled{opacity:.45}.detailActions button.subtle{background:#211b29;border-color:#55445f;color:#c3b7ce}
+.equipSlots{display:grid;grid-template-columns:1fr 1fr;gap:5px}.equipRow{background:#17131e;border:1px solid #352941;border-radius:4px;padding:7px;display:flex;flex-direction:column;gap:3px}.equipRow span{font-size:9px;color:#9685a5}.equipRow b{font-size:10px;color:#e8dff0}.statGrid{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:10px;padding:7px 0}.statGrid span{color:#a89bb4}.statGrid b{color:#f1d18b}.equippedWeapon{font-size:10px;color:#a99db5;padding:6px 0}.equippedWeapon b{color:#e3c5ff}.invEmpty{color:#92869d;font-size:11px;padding:25px 8px;text-align:center}
+@media(max-width:650px){#inventoryButton{top:auto;bottom:120px;right:12px;padding:10px;font-size:10px}.invWindow{max-height:91dvh}.invHeader{padding:10px 12px}.invHeader h2{font-size:18px}.invTabs{padding:7px}.invBody{grid-template-columns:1fr;overflow:auto;gap:8px;padding:8px}.invGrid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:170px;max-height:32dvh}.invSlot{min-height:69px}.invRight{border-left:0;border-top:1px solid #382b46;padding:7px 0 0;overflow:visible}.invDetail{min-height:70px}.equipSlots{grid-template-columns:1fr 1fr}.invFooter{padding:5px;text-align:center}}
+</style></head>
+<body>
+<div id="hud">
+ <div class="row"><div class="panel"><div class="brand">SHADOW REBIRTH</div><div class="small">CHAPTER 04 · FROSTFANG MOUNTAINS</div><div class="small" id="region">FROSTFANG MOUNTAINS</div></div><div class="panel stats"><div class="line"><b>ARYAN · LV <span id="lvl">1</span></b><span id="hptext">100 / 100 HP</span></div><div class="bar"><div id="hpbar" class="fill" style="width:100%"></div></div><div class="line"><span>EXPERIENCE</span><span id="xptext">0 / 100</span></div><div class="bar"><div id="xpbar" class="fill" style="width:0%"></div></div></div></div>
+ <div class="row" style="align-items:flex-end"><div class="panel" id="objective"><b>MISSION 02 — FROSTFANG MOUNTAINS</b><br>Climb the frozen ridge, defeat six mountain beasts and reach the frost beacon.</div><div class="panel"><canvas id="minimap" width="316" height="232"></canvas><div class="small">WORLD RADAR · PRESS M FOR MAP</div></div></div>
+</div>
+<div id="help" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:none">WASD MOVE · MOUSE LOOK · SPACE ATTACK · SHIFT DASH · E INTERACT · 1/2/3 WEAPON · M MAP</div>
+<div id="toast"></div><div id="combatHud" aria-live="polite"><div id="bossHud"><div class="bossTitle"></div><div class="bossTrack"><i id="bossFill"></i></div><small id="bossHp"></small></div><div id="enemyHud"></div></div><div id="attackWarning" role="status"></div>
+<div id="levelComplete"><div class="level-card"><div class="small">CHAPTER 04 CLEARED</div><h2>FROSTFANG MOUNTAINS CONQUERED</h2><p>Frostfang Mountains has fallen silent. Aryan can continue the journey.</p><button id="nextLevel">ENTER LEVEL 3</button><button id="replayLevel" style="background:#20263a">REPLAY LEVEL 4</button></div></div>
+<div id="mobile"><div class="pad"><span></span><button data-key="w">▲</button><span></span><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><div class="actions"><button data-key=" ">ATK</button><button data-key="shift">DASH</button></div></div>
+<div id="start"><div class="card"><div class="small">AN ORIGINAL DARK FANTASY ACTION RPG</div><h1>SHADOW REBIRTH</h1><p style="color:#cbd5e1;line-height:1.6">Chapter 04: Climb the frozen ridge, defeat six mountain beasts and reach the frost beacon.</p><p class="small">WASD / arrows move · mouse rotates camera · Space attacks · Shift dashes · M opens map</p><button id="play">ENTER LEVEL 4</button><p class="small">Three.js procedural environment · Browser prototype</p></div></div>
+<div id="mapModal"><div class="mapbox"><h2>WORLD OF SHADOW REBIRTH</h2><canvas id="worldmap" width="900" height="720"></canvas><p>Frostfang Mountains · Chapter boundary · Sealed gate</p><button id="closeMap">CLOSE MAP</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);const chapterUnlocked=localStorage.getItem('shadowRebirthLevel4Unlocked')==='yes';if(!chapterUnlocked){$('start').innerHTML='<div class=\"card\"><h1>CHAPTER LOCKED</h1><p>Complete Chapter 3 first to unlock this page.</p><button id=\"backHub\">CHAPTER SELECT</button></div>';$('backHub').onclick=()=>location.href='../chapters.html';}const scene=new THREE.Scene();scene.background=new THREE.Color(0x182432);scene.fog=new THREE.FogExp2(0x789db6,.00105);
+const CHAPTER_THEME={name:'FROSTFANG MOUNTAINS',glow:0xc9efff};
+
+// PHASE 07 — biome identity pass; chapter pages remain independent.
+const BIOME07={sky:0x101b2c,stone:0x8ba8bb,ground:0x526b80,glow:0xc9efff,boss:'FROST TYRANT'};
+scene.background=new THREE.Color(BIOME07.sky);
+scene.fog=new THREE.FogExp2(BIOME07.sky,0.00082);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbacbdf,0x273022,1.25));const sun=new THREE.DirectionalLight(0xffdfbd,2.1);sun.position.set(-260,420,180);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-360;sun.shadow.camera.right=360;sun.shadow.camera.top=360;sun.shadow.camera.bottom=-360;scene.add(sun);
+const WORLD=2000, HALF=WORLD/2;let running=false,keys={},last=0,kills=0,gateOpen=false,levelCompleted=false,toastTimer;let cameraYaw=0,cameraPitch=.32,weapon=1;
+const mat=(c,rough=1,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const groundMats=[mat(BIOME07.ground),mat(BIOME07.stone),mat(0x343a36),mat(0x77766b)];
+const CHAPTER_SEED=4;
+function heightAt(x,z){let h=9*Math.sin(x*.0042)*Math.cos(z*.0037)+5*Math.sin((x+z)*.009)+3*Math.cos(z*.016+x*.006);let mountain=Math.max(0,1-Math.hypot(x-660,z+520)/560);h+=mountain*mountain*145;let ridge=Math.max(0,1-Math.hypot(x+690,z-650)/440);h+=ridge*ridge*92;let bx=(CHAPTER_SEED*137)%700-350,bz=(CHAPTER_SEED*211)%700-350;
+let landform=Math.sin((x+CHAPTER_SEED*83)*(.003+CHAPTER_SEED*.00013))*Math.cos((z-CHAPTER_SEED*47)*(.004+CHAPTER_SEED*.00009));
+let seededRidge=Math.max(0,1-Math.hypot(x-bx,z-bz)/(360+CHAPTER_SEED*9));
+let basin=Math.max(0,1-Math.hypot(x+bz*.35,z-bx*.4)/(260+CHAPTER_SEED*7));
+ h+=landform*(5+CHAPTER_SEED*.7)+seededRidge*seededRidge*(18+CHAPTER_SEED*3)-basin*basin*(5+CHAPTER_SEED*.8);
+ return h}
+function groundMaterial(x,z){if(Math.hypot(x-650,z+520)<470||Math.hypot(x+690,z-650)<360)return groundMats[2];if(Math.abs(z+60*Math.sin(x*.003))<65)return groundMats[3];if(Math.hypot(x+540,z+400)<390)return groundMats[1];return groundMats[0]}
+const terrainGeo=new THREE.PlaneGeometry(WORLD,WORLD,220,220);terrainGeo.rotateX(-Math.PI/2);const pos=terrainGeo.attributes.position;for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getZ(i);pos.setY(i,heightAt(x,z))}terrainGeo.computeVertexNormals();const terrain=new THREE.Mesh(terrainGeo,groundMats[0]);terrain.receiveShadow=true;scene.add(terrain);
+// Vertex colors blend soil/rock/grass by region and elevation
+const colors=[];for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getZ(i),h=pos.getY(i),c=new THREE.Color(h>48?0x77736b:0x526347);if(Math.abs(z+60*Math.sin(x*.003))<70)c.lerp(new THREE.Color(0x77766b),.7);if(Math.hypot(x+540,z+400)<390)c.lerp(new THREE.Color(0x665d48),.7);if(Math.hypot(x-650,z+520)<480)c.lerp(new THREE.Color(0x343a36),.7);colors.push(c.r,c.g,c.b)}terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrain.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+const group=new THREE.Group();scene.add(group);
+function addMesh(g,m,x,y,z,par=group){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;par.add(o);return o}
+function box(x,y,z,sx,sy,sz,m,par=group){return addMesh(new THREE.BoxGeometry(sx,sy,sz),m,x,y,z,par)}
+function rock(x,z,s=1){let o=addMesh(new THREE.DodecahedronGeometry(s*2,0),mat(0x555952),x,heightAt(x,z)+s*.8,z);o.scale.set(1.1,.8,.85);return o}
+// PHASE 05 — chapter-specific landmark dressing (procedural Three.js geometry).
+const chapterStone=mat(0x789db6,.96), chapterGlow=new THREE.MeshStandardMaterial({color:0xc9efff,emissive:0xc9efff,emissiveIntensity:.7,roughness:.35});
+function chapterPillar(x,z,h=22,r=3){addMesh(new THREE.CylinderGeometry(r*.78,r,h,7),chapterStone,x,heightAt(x,z)+h/2,z);addMesh(new THREE.CylinderGeometry(r*1.3,r*1.3,2,7),chapterGlow,x,heightAt(x,z)+h+1,z)}
+function chapterCrystal(x,z,h=14){let q=addMesh(new THREE.OctahedronGeometry(h,0),chapterGlow,x,heightAt(x,z)+h*.62,z);q.scale.set(.48,1.5,.48);q.rotation.z=.18}
+function chapterTree(x,z,h=30){addMesh(new THREE.CylinderGeometry(1.1,2.4,h,6),chapterStone,x,heightAt(x,z)+h/2,z);for(let k=0;k<3;k++){let b=addMesh(new THREE.CylinderGeometry(.35,.8,h*.34,5),chapterStone,x+(k-1)*5,heightAt(x,z)+h*.72,z+((k%2)*5-2));b.rotation.z=(k-1)*.55}}
+function chapterTower(x,z,h=34){addMesh(new THREE.CylinderGeometry(5,7,h,8),chapterStone,x,heightAt(x,z)+h/2,z);addMesh(new THREE.ConeGeometry(8,10,8),chapterGlow,x,heightAt(x,z)+h+5,z)}
+// Phase 07 biome signature set dressing — lightweight procedural geometry.
+function addBiomeSignature(){
+ const accent=mat(BIOME07.glow,.48,.22),darkAccent=mat(BIOME07.stone,.9,.08);
+ for(let i=0;i<16;i++){
+  const a=i*Math.PI*2/16,r=92+(i%3)*17,x=landmarkCenter.x+Math.cos(a)*r,z=landmarkCenter.z+Math.sin(a)*r,y=heightAt(x,z);
+  let mesh;
+  if(CHAPTER_SEED===3||CHAPTER_SEED===9){mesh=addMesh(new THREE.ConeGeometry(2.2,14+(i%4)*3,5),darkAccent,x,y+8,z);mesh.rotation.z=Math.sin(i)*.28;}
+  else if(CHAPTER_SEED===4||CHAPTER_SEED===7||CHAPTER_SEED===10){mesh=addMesh(new THREE.OctahedronGeometry(5+(i%3),0),accent,x,y+5,z);mesh.scale.y=1.8;}
+  else if(CHAPTER_SEED===5||CHAPTER_SEED===8){mesh=addMesh(new THREE.CylinderGeometry(1.2,3.2,13+(i%3)*3,6),darkAccent,x,y+7,z);mesh.rotation.z=Math.sin(i*2)*.22;}
+  else {mesh=addMesh(new THREE.BoxGeometry(5,12+(i%3)*4,5),darkAccent,x,y+6,z);mesh.rotation.y=a;}
+  if(i%4===0){const orb=addMesh(new THREE.SphereGeometry(1.5,7,6),new THREE.MeshBasicMaterial({color:BIOME07.glow}),x,y+15,z);orb.userData.pulse=true;}
+ }
+}
+
+const landmarkCenter={x:650 ,z:-520 };
+for(let i=0;i<26;i++){let a=i*2.399,r=35+(i%6)*19;chapterCrystal(landmarkCenter.x+Math.cos(a)*r,landmarkCenter.z+Math.sin(a)*r,9+(i%5)*3)}
+// Instanced vegetation: adapted from Zombie Village's prototype/near-far world renderer.
+// The old project batches repeated props; this build keeps the same idea but uses compact local batches.
+const treeData=[];
+function tree(x,z,s=1){treeData.push({x,z,s,seed:(Math.abs(Math.floor(x*17+z*31))%997)/997})}
+function flushTreeBatches(){
+ const trunkGeo=new THREE.CylinderGeometry(.55,.9,7,7),crownGeo=new THREE.ConeGeometry(4.6,12,7),crown2Geo=new THREE.ConeGeometry(3.5,9,7);
+ const trunkMat=mat(0x493b2c),crownMat=mat(0x263e31),crown2Mat=mat(0x36513a);
+ const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treeData.length), crowns=new THREE.InstancedMesh(crownGeo,crownMat,treeData.length), crowns2=new THREE.InstancedMesh(crown2Geo,crown2Mat,treeData.length);
+ const dummy=new THREE.Object3D();
+ treeData.forEach((t,i)=>{const y=heightAt(t.x,t.z),rot=(t.x*t.z)%2,variation=.88+t.seed*.22;
+  dummy.position.set(t.x,y+3.5*t.s,t.z);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(t.s);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(t.x,y+11*t.s,t.z);dummy.scale.set(t.s*variation,t.s,t.s*variation);dummy.updateMatrix();crowns.setMatrixAt(i,dummy.matrix);
+  dummy.position.set(t.x,y+15*t.s,t.z);dummy.scale.setScalar(t.s);dummy.updateMatrix();crowns2.setMatrixAt(i,dummy.matrix);
+ });
+ for(const m of [trunks,crowns,crowns2]){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;group.add(m)}
+}
+// Natural forest clusters with open trails; source placement pattern retained.
+for(let i=0;i<470;i++){let a=i*2.399,r=90+((i*73)%330),x=-520+Math.cos(a)*r,z=-410+Math.sin(a)*r;if(Math.abs(x+520)>410||Math.abs(z+410)>410)continue;if(Math.hypot(x+520,z+410)<65)continue;tree(x,z,.65+(i%7)*.12)}
+for(let i=0;i<250;i++){let a=i*2.4,r=40+(i*41)%300,x=650+Math.cos(a)*r,z=-520+Math.sin(a)*r;tree(x,z,.7+(i%5)*.17)}
+for(let i=0;i<170;i++){let x=-850+(i*137)%500,z=650+(i*83)%450;tree(x,z,.7+(i%4)*.2)}
+flushTreeBatches();
+// Village houses with timber framing, varied roofs
+const stone=mat(0x77736a),timber=mat(0x493426),roofM=[mat(0x49343a),mat(0x39434a),mat(0x655044)];
+function house(x,z,s=1,ruined=false){let y=heightAt(x,z),w=10*s,d=9*s,h=7*s;box(x,y+h/2,z,w,h,d,stone);box(x,y+h/2,z-d*.51,w*.12,h,d*.05,timber);box(x-w*.43,y+h/2,z,w*.06,h,d,timber);box(x+w*.43,y+h/2,z,w*.06,h,d,timber);let roof=addMesh(new THREE.ConeGeometry(8*s,5*s,4),roofM[Math.floor(Math.abs(x+z))%3],x,y+h+2.2*s,z);roof.rotation.y=Math.PI/4;box(x,y+2*s,z+d*.51,2*s,4*s,.25,timber);if(ruined)box(x+w*.35,y+h+1,z,2*s,2*s,d*.7,stone)}
+for(let i=0;i<19;i++){let a=i*2.4,r=35+(i%4)*20,x=-570+Math.cos(a)*r,z=170+Math.sin(a)*r;house(x,z,.7+(i%3)*.16,i%6===0)}
+// fences, well, carts, lamps and watchtower
+for(let i=0;i<14;i++){let x=-650+i*12,z=90;box(x,heightAt(x,z)+1,z,1,2,.7,timber);if(i<13)box(x+6,heightAt(x,z)+1.4,z,12,.35,.35,timber)}
+let wy=heightAt(-560,210);addMesh(new THREE.CylinderGeometry(5,5,3,12),stone,-560,wy+1.5,210);addMesh(new THREE.CylinderGeometry(.3,.3,8,8),timber,-560,wy+7,210);box(-560,wy+11,210,12,1,12,roofM[0]);
+for(let i=0;i<4;i++){let x=-720+i*22,z=260;box(x,heightAt(x,z)+4,z,2,8,2,timber);box(x,heightAt(x,z)+8.5,z,3,1,3,roofM[1])}
+// Roads: broad, connected, conform to height
+function road(points,width=10,color=0x716b5d){let curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,heightAt(x,z)+.45,z)));let verts=[],inds=[],N=points.length*18;for(let i=0;i<=N;i++){let t=i/N,p=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();verts.push(p.x+side.x*width/2,p.y,p.z+side.z*width/2,p.x-side.x*width/2,p.y,p.z-side.z*width/2);if(i<N){let k=i*2;inds.push(k,k+1,k+2,k+1,k+3,k+2)}}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(inds);g.computeVertexNormals();let m=new THREE.Mesh(g,mat(color));m.receiveShadow=true;group.add(m)}
+road([[-570,170],[-430,60],[-260,-40],[0,-60],[250,-80],[500,-140],[650,-300],[700,-520],[550,-740]],18,0x777064);
+road([[-500,180],[-480,-80],[-420,-260],[-520,-420],[-600,-600]],8,0x5c594e);
+road([[0,-60],[100,160],[260,340],[440,500],[650,650]],9,0x625e54);
+road([[0,-60],[-180,-220],[-400,-400],[-620,-650]],8,0x686354);
+// River winding valley with water ribbon
+function river(){let pts=[[-950,-30],[-700,-5],[-470,60],[-220,15],[20,70],[260,40],[500,120],[770,100],[980,180]].map(([x,z])=>new THREE.Vector3(x,heightAt(x,z)+.7,z));let curve=new THREE.CatmullRomCurve3(pts),verts=[],idx=[],N=260;for(let i=0;i<=N;i++){let t=i/N,p=curve.getPoint(t),tan=curve.getTangent(t),s=new THREE.Vector3(-tan.z,0,tan.x).normalize(),w=13+5*Math.sin(t*30)**2;verts.push(p.x+s.x*w,p.y,p.z+s.z*w,p.x-s.x*w,p.y,p.z-s.z*w);if(i<N){let k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}}let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();let water=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x326b83,transparent:true,opacity:.78,roughness:.22,metalness:.18,side:THREE.DoubleSide}));group.add(water);return water}const water=river();
+// Bridges across stream
+for(let [x,z] of [[-210,45],[470,95]]){let y=heightAt(x,z)+3;box(x,y,z,42,2,13,mat(0x725b43));for(let s of [-1,1])for(let i=0;i<6;i++)box(x-18+i*7,y+2,z+s*7,1,2,1,timber)}
+// Ruins temple and broken statue valley
+function pillar(x,z,h=22){let y=heightAt(x,z);box(x,y+h/2,z,5,h,5,stone);for(let dy of [2,h-1])box(x,y+dy,z,7,1.4,7,mat(0x88847a))}
+for(let i=0;i<8;i++){let a=i*Math.PI/4,x=380+Math.cos(a)*58,z=440+Math.sin(a)*58;pillar(x,z,18+(i%3)*5)}
+box(380,heightAt(380,440)+17,440,90,5,12,stone);box(380,heightAt(380,440)+34,490,12,34,12,stone);box(380,heightAt(380,440)+51,490,24,5,24,stone);
+const portalMat=new THREE.MeshStandardMaterial({color:9099775,emissive:9099775,emissiveIntensity:1.8,transparent:true,opacity:.72});
+let portal=new THREE.Group();portal.position.set(770,heightAt(770,-420)+10,-420);scene.add(portal);let ring=addMesh(new THREE.TorusGeometry(9,1.2,12,48),portalMat,0,0,0,portal);ring.scale.y=1.5;addMesh(new THREE.CircleGeometry(8,32),new THREE.MeshBasicMaterial({color:0x6426bb,transparent:true,opacity:.35,side:THREE.DoubleSide}),0,0,0,portal).rotation.y=0;
+// Statue: fallen colossal warrior and sword
+let sx=-730,sz=740,sy=heightAt(sx,sz);let statue=box(sx,sy+5,sz,12,10,42,mat(0x77746b));statue.rotation.z=.55;let head=addMesh(new THREE.SphereGeometry(7,10,8),stone,sx+7,sy+15,sz+17);box(sx+10,sy+3,sz-35,4,4,65,mat(0x77746b)).rotation.z=-.2;
+// Low-poly mountain meshes adapted from Zombie Village zv/js/scenery.js (mountainMeshData).
+// Deterministic sub-peaks, face colours, rock/tree-line transition and optional snow caps.
+function seededRng(seed){let q=seed>>>0;return()=>{q=(Math.imul(q,1664525)+1013904223)>>>0;return q/4294967296}}
+function mountainMeshData(cx,cz,w,d,h,base,seed,rings=5,segs=11){
+ const rnd=seededRng(seed),ph=[rnd()*6.28,rnd()*6.28,rnd()*6.28],sub=[[0,0,1]];
+ for(let k=0;k<2;k++)sub.push([(rnd()-.5)*1.1,(rnd()-.5)*.8,.45+rnd()*.3]);
+ const snow=h>=105,pos=[],col=[];
+ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),smooth=(a,b,x)=>{let t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+ const vert=(i,j)=>{let th=(j%segs)/segs*Math.PI*2,u=i/rings,rad=1+.22*Math.sin(3*th+ph[0])+.12*Math.sin(5*th+ph[1]),x=cx+Math.cos(th)*w*rad*u,z=cz+Math.sin(th)*d*rad*u,y=0;
+  for(const [sx,sz,sh] of sub){let dx=(x-cx)/w-sx,dz=(z-cz)/d-sz,q=Math.min(1,Math.hypot(dx,dz)/(sh>.99?1:.6));y=Math.max(y,sh*Math.pow(1-q,1.25))}
+  y=Math.min(1,y*(1+.12*Math.sin(7*th+ph[2])*(1-u)));return[x,base+y*(h-base),z]};
+ const tri=(a,b,c)=>{let e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],l=Math.hypot(...n)||1;n=n.map(v=>v/l);
+  if(n[1]<0&&(a[1]+b[1]+c[1])/3<base+1)return;let f=((a[1]+b[1]+c[1])/3-base)/(h-base),sun=[-.55,.7,.45],lit=.72+.38*Math.max(0,n[0]*sun[0]+n[1]*sun[1]+n[2]*sun[2]);let c0=mix([.23,.34,.29],[.52,.53,.57],smooth(.18,.5,f));c0=mix(c0,[.4,.42,.48],smooth(.35,.8,f)*.25*(1-n[1]));if(snow)c0=mix(c0,[.94,.96,1],smooth(.7,.86,f)*(.55+.45*n[1]));for(const v of [a,b,c]){pos.push(...v);col.push(...c0.map(x=>Math.min(1,x*lit)))}};
+ for(let i=0;i<rings;i++)for(let j=0;j<segs;j++){let a=vert(i,j),b=vert(i+1,j),c=vert(i+1,j+1),e=vert(i,j+1);tri(a,c,b);if(i>0)tri(a,e,c)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g;
+}
+function addMountainRange(seed,centres){centres.forEach((m,i)=>{const x=m[0],z=m[1],w=m[2],d=m[3],h=m[4],base=heightAt(x,z)-2,geo=mountainMeshData(x,z,w,d,h,base,(seed+i*2654435761)>>>0);const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true}));mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)})}
+addMountainRange(8217,[[-980,-760,170,130,110],[-690,-900,190,145,135],[-350,-900,165,130,105],[40,-930,210,150,145],[430,-920,180,135,125],[820,-850,180,150,150],[1040,-420,160,200,120],[1040,30,180,170,135],[980,500,180,150,120],[640,930,200,145,145],[170,960,190,150,130],[-300,930,190,150,120],[-760,950,180,140,135]]);
+// mountain rock spires, cliff outcrops and cave mouths
+for(let i=0;i<70;i++){let a=i*2.4,r=100+(i*37)%420,x=650+Math.cos(a)*r,z=-520+Math.sin(a)*r;if(r>500)continue;let s=5+(i%8)*2;let o=rock(x,z,s);o.rotation.set(i*.2,i*.7,i*.13)}
+for(let i=0;i<38;i++){let a=i*2.2,r=70+(i*31)%300,x=-690+Math.cos(a)*r,z=650+Math.sin(a)*r;rock(x,z,5+(i%5)*2)}
+// caves and treasure glows
+function cave(x,z){let y=heightAt(x,z);let arch=addMesh(new THREE.TorusGeometry(9,2,8,18,Math.PI),mat(0x47433f),x,y+1,z);arch.rotation.z=Math.PI;let dark=addMesh(new THREE.CircleGeometry(8,20),mat(0x10131b),x,y+3,z);dark.rotation.x=-Math.PI/2}
+cave(870,-470);cave(-830,-590);cave(-520,920);
+// Boss arena rune ring
+let rune=addMesh(new THREE.TorusGeometry(37,.8,6,64),new THREE.MeshStandardMaterial({color:0x8d64bf,emissive:0x4d267b}),-730,sy+1,740);rune.rotation.x=Math.PI/2;
+// Player procedural humanoid
+const player=new THREE.Group();scene.add(player);const dark=mat(0x242536),cloth=mat(0x171c2c),skin=mat(0xc08f72),silver=mat(0x9babc3,.35,.65);
+function limb(parent,x,y,z,sx,sy,sz,m){return addMesh(new THREE.BoxGeometry(sx,sy,sz),m,x,y,z,parent)}
+const torso=limb(player,0,5,0,3.4,5,2.1,cloth);limb(player,0,8.2,0,3.8,1.4,2.4,dark);let headP=addMesh(new THREE.SphereGeometry(1.25,12,10),skin,0,9.1,0,player);let hood=addMesh(new THREE.SphereGeometry(1.42,10,8,0,Math.PI*2,0,Math.PI*.58),dark,0,9.6,-.1,player);
+let armL=limb(player,-2.4,5.5,0,1.1,3.7,1.2,dark),armR=limb(player,2.4,5.5,0,1.1,3.7,1.2,dark),legL=limb(player,-.9,1.8,0,1.25,3.8,1.5,cloth),legR=limb(player,.9,1.8,0,1.25,3.8,1.5,cloth);
+let blade=addMesh(new THREE.BoxGeometry(.22,.3,5.3),silver,3.3,5.2,2.1,player);blade.rotation.x=.3;let bladeHandle=limb(player,3.3,5.2,-.5,.5,.5,.8,timber);
+player.position.set(650, heightAt(650,-520),-520);let playerHP=112,maxHP=112,xp=0,level=2,face=0,attackCd=0,dashCd=0,invul=0,attackAnim=0;
+// Enemies
+const enemies=[];const gobMat=mat(0x718c52),bruteMat=mat(0x74444b);
+let chapterBossSpawned=false;
+function makeEnemyBar(parent,boss=false){
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=32;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#170e19';ctx.fillRect(0,0,256,32);ctx.fillStyle=boss?'#d9a4ff':'#ff7777';ctx.fillRect(3,3,250,26);
+ const tex=new THREE.CanvasTexture(canvas);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+ sprite.scale.set(boss?23:12,boss?2.9:1.5,1);sprite.position.y=boss?22:9;parent.add(sprite);return {sprite,canvas,ctx,tex};
+}
+function spawnEnemy(x,z,type='goblin'){
+ let boss=type==='boss',brute=type==='brute'||boss,g=new THREE.Group(),m=boss?new THREE.MeshStandardMaterial({color:BIOME07.stone,emissive:BIOME07.glow,emissiveIntensity:.22,roughness:.55,metalness:.3}):brute?bruteMat:gobMat;
+ let body=addMesh(new THREE.SphereGeometry(boss?5.2:brute?3.1:2.1, boss?12:9, boss?10:8),m,0,boss?5.2:3,0,g);
+ let h=addMesh(new THREE.SphereGeometry(boss?2.8:1.5,boss?10:8,boss?9:7),m,0,boss?11:6.4,0,g);
+ let eyeM=new THREE.MeshBasicMaterial({color:boss?BIOME07.glow:0xff6b60});for(let ex of (boss?[-1.25,1.25]:[-.65,.65]))addMesh(new THREE.SphereGeometry(boss?.42:.22,6,6),eyeM,ex,boss?11.1:6.5,boss?2.35:1.25,g);
+ if(boss){for(let ex of [-2.1,2.1]){let horn=addMesh(new THREE.ConeGeometry(1.05+(CHAPTER_SEED%3)*.25,5+(CHAPTER_SEED%4),7),m,ex,15,0,g);horn.rotation.z=ex<0?.45:-.45;}let crown=addMesh(new THREE.OctahedronGeometry(3.1,0),new THREE.MeshStandardMaterial({color:BIOME07.glow,emissive:BIOME07.glow,emissiveIntensity:1.5}),0,18,0,g);crown.rotation.y=.7;let aura=addMesh(new THREE.TorusGeometry(8,.55,8,40),new THREE.MeshStandardMaterial({color:BIOME07.glow,emissive:BIOME07.glow,emissiveIntensity:1.2}),0,1,0,g);aura.rotation.x=Math.PI/2;}
+ scene.add(g);g.position.set(x,heightAt(x,z),z);if(boss){$('bossHud').style.display='block';document.querySelector('.bossTitle').textContent=BIOME07.boss+' · CHAPTER GUARDIAN';}enemies.push({g,x,z,type,hp:boss?420:brute?130:48,max:boss?420:brute?130:48,speed:boss?17:brute?22:30,cd:0,dead:false,flash:0,warning:0,phase:0,bar:makeEnemyBar(g,boss)})
+}
+[[560,-560],[590,-450],[680,-610],[730,-480],[530,-410],[780,-600],[650,-370],[810,-390],[860,-680]].forEach((p,i)=>spawnEnemy(...p,i===7?'brute':'goblin'));
+function toast(t){let el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2100)}
+function movePlayer(dx,dz){let nx=THREE.MathUtils.clamp(player.position.x+dx,-HALF+8,HALF-8),nz=THREE.MathUtils.clamp(player.position.z+dz,-HALF+8,HALF-8);player.position.x=nx;player.position.z=nz;player.position.y=heightAt(nx,nz)}
+function doAttack(){if(!running||attackCd>0)return;attackCd=.42/(equipmentStats().weapon.speed||1);attackAnim=.22;let hits=0;for(const e of enemies){if(e.dead)continue;let dx=e.x-player.position.x,dz=e.z-player.position.z,d=Math.hypot(dx,dz),a=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(a-face),Math.cos(a-face));if(d<(equipmentStats().weapon.range||25)&&Math.abs(diff)<1.15){e.hp-=weapon===2?42:weapon===3?32:35;e.flash=.15;hits++;
+ let burst=new THREE.Mesh(new THREE.SphereGeometry(e.type==='boss'?3.2:1.5,8,6),new THREE.MeshBasicMaterial({color:BIOME07.glow,transparent:true,opacity:.8}));burst.position.set(e.x,heightAt(e.x,e.z)+6,e.z);scene.add(burst);setTimeout(()=>{scene.remove(burst);burst.geometry.dispose();burst.material.dispose()},180);
+ if(e.type==='boss'){$('bossFill').style.width=Math.max(0,e.hp/e.max*100)+'%';$('bossHp').textContent=Math.max(0,Math.ceil(e.hp))+' / '+e.max+' HP';}if(e.hp<=0){e.dead=true;e.g.visible=false;if(e.bar)e.bar.sprite.visible=false;kills++;xp+=e.type==='boss'?250:35;toast(e.type==='boss'?'CHAPTER BOSS DEFEATED +250 XP':'MONSTER DEFEATED +35 XP');if(e.type==='boss'){gateOpen=true;$('bossHud').style.display='none';toast('CHAPTER SEAL BROKEN — REACH THE GATE')}if(xp>=100){xp-=100;level++;maxHP+=12;playerHP=maxHP;toast('LEVEL UP — HUNTER LEVEL '+level)}if(kills>=6&&!chapterBossSpawned){chapterBossSpawned=true;spawnEnemy(440,475,'boss');$('bossFill').style.width='100%';$('bossHp').textContent='420 / 420 HP';toast(BIOME07.boss+' AWAKENS!')}}}}if(!hits)toast(weapon===1?'DAGGER SLASH':weapon===2?'SWORD STRIKE':'ARCANE SHOT')}
+function update(dt){if(!running)return;attackCd=Math.max(0,attackCd-dt);dashCd=Math.max(0,dashCd-dt);invul=Math.max(0,invul-dt);attackAnim=Math.max(0,attackAnim-dt);armR.rotation.x=attackAnim>0?-1.8:Math.sin(performance.now()*.012)*.25;
+let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ix,iz);if(l){ix/=l;iz/=l;face=Math.atan2(ix,iz);let sp=keys.shift&&dashCd<=0?120:keys.shift?0:42;if(keys.shift&&dashCd<=0){dashCd=.8;invul=.38}movePlayer(ix*sp*dt,iz*sp*dt);player.rotation.y=face;legL.rotation.x=Math.sin(performance.now()*.012)*.5;legR.rotation.x=-legL.rotation.x;armR.rotation.x=Math.sin(performance.now()*.012)*.25}
+for(const e of enemies){if(e.dead)continue;if(e.bar){let c=e.bar.ctx;c.clearRect(0,0,256,32);c.fillStyle='#170e19';c.fillRect(0,0,256,32);c.fillStyle=e.type==='boss'?'#c084fc':'#fb7185';c.fillRect(3,3,250*Math.max(0,e.hp/e.max),26);e.bar.tex.needsUpdate=true;e.bar.sprite.visible=e.hp<e.max||e.type==='boss';}e.cd=Math.max(0,e.cd-dt);let dx=player.position.x-e.x,dz=player.position.z-e.z,d=Math.hypot(dx,dz);if(d<190&&d>12){e.x+=dx/d*e.speed*dt;e.z+=dz/d*e.speed*dt;e.g.position.set(e.x,heightAt(e.x,e.z),e.z);e.g.rotation.y=Math.atan2(dx,dz)}if(e.type==='boss'&&d<175&&e.cd<=0&&e.warning<=0){e.warning=.72;e.phase++;$('attackWarning').textContent=e.phase%2?'CHAPTER GUARDIAN · HEAVY STRIKE':'CHAPTER GUARDIAN · SHOCKWAVE';$('attackWarning').style.opacity=1;setTimeout(()=>$('attackWarning').style.opacity=0,680);}
+ if(e.type==='boss'&&e.warning>0){e.warning-=dt;if(e.warning<=0){let range=e.phase%2?27:54;if(d<range+12&&invul<=0){playerHP-=e.phase%2?26:18;invul=.8;toast('GUARDIAN ATTACK HITS ARYAN');}}}
+ if(d<16&&e.cd<=0&&invul<=0){playerHP-=e.type==='boss'?23:e.type==='brute'?17:8;invul=.7;e.cd=1.05;toast('ARYAN TAKES DAMAGE');if(playerHP<=0){playerHP=0;running=false;$('start').style.display='grid';$('play').textContent='RESTART WORLD';toast('ARYAN HAS FALLEN') }}}
+let cx=player.position.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*34,cz=player.position.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*34,cy=player.position.y+13+Math.sin(cameraPitch)*34;camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+6,player.position.z);
+portal.rotation.y+=dt*.5;ring.rotation.z+=dt*.8;
+let distGate=Math.hypot(player.position.x-770,player.position.z-(-420));if(gateOpen&&distGate<22&&!levelCompleted){levelCompleted=true;running=false;localStorage.setItem('shadowRebirthLevel5Unlocked','yes');$('levelComplete').style.display='grid';$('objective').innerHTML='<b>CHAPTER 04 COMPLETE</b><br>The next gate has awakened.'}
+let region='FRONTIER VILLAGE';if(Math.hypot(player.position.x+520,player.position.z+410)<420)region='DENSE CURSED FOREST';else if(Math.abs(player.position.z+60*Math.sin(player.position.x*.003))<85)region='RIVER VALLEY';else if(Math.hypot(player.position.x-380,player.position.z-440)<130)region='ANCIENT RUINS';else if(Math.hypot(player.position.x-650,player.position.z+520)<500)region='MOUNTAIN REGION';else if(Math.hypot(player.position.x+730,player.position.z-740)<340)region='BROKEN STATUE VALLEY';$('region').textContent=region;
+let activeBoss=enemies.find(e=>e.type==='boss'&&!e.dead);if(activeBoss){$('bossFill').style.width=Math.max(0,activeBoss.hp/activeBoss.max*100)+'%';$('bossHp').textContent=Math.max(0,Math.ceil(activeBoss.hp))+' / '+activeBoss.max+' HP';}
+ $('hpbar').style.width=playerHP/maxHP*100+'%';$('hptext').textContent=Math.ceil(playerHP)+' / '+(maxHP+equipmentStats().hp)+' HP';$('xpbar').style.width=xp+'%';$('xptext').textContent=xp+' / 100';$('lvl').textContent=level;$('objective').innerHTML=gateOpen?'<b>MISSION 04 — REACH THE CHAPTER GATE</b><br>Follow the path to the glowing gate.':'<b>MISSION 04 — FROSTFANG MOUNTAINS</b><br>Defeat guardians: '+Math.min(kills,6)+' / 6. '+(chapterBossSpawned?'Defeat the '+BIOME07.boss+'.':'Explore and survive.')}
+function drawMap(canvas,full=false){let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle='#26382e';c.fillRect(0,0,w,h);let X=x=>(x+HALF)/WORLD*w,Z=z=>(z+HALF)/WORLD*h;c.fillStyle='#3b453e';c.beginPath();c.ellipse(X(-520),Z(-410),w*.2,h*.2,0,0,7);c.fill();c.fillStyle='#45433e';c.beginPath();c.ellipse(X(650),Z(-520),w*.24,h*.25,0,0,7);c.fill();c.fillStyle='#32647b';c.lineWidth=full?16:8;c.beginPath();[[-950,-30],[-700,-5],[-470,60],[-220,15],[20,70],[260,40],[500,120],[770,100],[980,180]].forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.stroke();c.fillStyle='#b4a78b';c.fillRect(X(-650),Z(80),w*.12,h*.12);c.fillStyle='#85847a';c.fillRect(X(330),Z(390),w*.1,h*.1);c.fillStyle='#c9c0a7';c.beginPath();c.arc(X(-730),Z(740),full?16:5,0,7);c.fill();c.fillStyle='#d6a4ff';c.beginPath();c.arc(X(440),Z(515),full?12:5,0,7);c.fill();for(const e of enemies)if(!e.dead){c.fillStyle='#ff6a62';c.fillRect(X(e.x)-3,Z(e.z)-3,6,6)}c.fillStyle='#fff';c.beginPath();c.arc(X(player.position.x),Z(player.position.z),full?8:5,0,7);c.fill();c.strokeStyle='#fff';c.beginPath();c.moveTo(X(player.position.x),Z(player.position.z));c.lineTo(X(player.position.x)+Math.sin(face)*18,Z(player.position.z)+Math.cos(face)*18);c.stroke();if(full){c.fillStyle='#fff';c.font='18px sans-serif';[['FRONTIER VILLAGE',-570,170],['CURSED FOREST',-520,-410],['RIVER VALLEY',100,40],['ANCIENT RUINS',380,440],['MOUNTAINS',650,-520],['BROKEN STATUE',-730,740]].forEach(([t,x,z])=>c.fillText(t,X(x)+8,Z(z)-10))}}
+let perfWindow=0,perfFrames=0,renderScale=1;
+function loop(t){let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawMap($('minimap'));renderer.render(scene,camera);perfWindow+=dt;perfFrames++;if(perfWindow>=2){let fps=perfFrames/perfWindow;perfWindow=0;perfFrames=0;if(fps<34&&renderScale>.72){renderScale=Math.max(.72,renderScale-.08);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}else if(fps>53&&renderScale<1){renderScale=Math.min(1,renderScale+.04);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(k===' '){e.preventDefault();doAttack()}if(k==='m'){$('mapModal').style.display=$('mapModal').style.display==='grid'?'none':'grid';drawMap($('worldmap'),true)}if(k==='e'&&Math.hypot(player.position.x-770,player.position.z-(-420))<30){if(gateOpen)toast('FROSTFANG MOUNTAINS GATE IS OPEN');else toast('THE GATE IS DORMANT — DEFEAT SIX GUARDIANS')}if(['1','2','3'].includes(k)){weapon=+k;toast(['','DAGGER EQUIPPED','SWORD EQUIPPED','ARCANE GUN EQUIPPED'][weapon])}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,px=0,py=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;if(e.button===0&&e.detail>0&&running&&innerWidth>720)doAttack()});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging||innerWidth<=720)return;cameraYaw-=(e.clientX-px)*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-py)*.003,-.15,.85);px=e.clientX;py=e.clientY});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k===' ')doAttack()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+$('play').onclick=()=>{if(!chapterUnlocked)return;$('start').style.display='none';$('inventoryButton').style.display='block';running=true;toast('FROSTFANG MOUNTAINS — EXPLORE FREELY')};$('closeMap').onclick=()=>$('mapModal').style.display='none';$('nextLevel').onclick=()=>location.href='level-5.html';$('replayLevel').onclick=()=>location.reload();
+
+// ================= PHASE 08: INVENTORY / EQUIPMENT / LOOT =================
+const INV_KEY='shadowRebirthInventory_v1';
+const RARITY={Common:'#b8b8c2',Uncommon:'#65d58a',Rare:'#58a9ff',Epic:'#bd79ff',Legendary:'#ffb84d',Mythic:'#ff5c91'};
+const ITEM_DB={
+ iron_sword:{name:'Iron Sword',cat:'Weapons',rarity:'Common',desc:'A dependable frontier blade forged from dark iron.',damage:12,speed:1,crit:2,slot:'Main Weapon',kind:'weapon',color:0x9ba5b4},
+ shadow_sword:{name:'Shadow Sword',cat:'Weapons',rarity:'Rare',desc:'A blade tempered in the silence between worlds.',damage:25,speed:1.08,crit:7,slot:'Main Weapon',kind:'weapon',color:0x7542c8},
+ blood_reaper:{name:'Blood Reaper',cat:'Weapons',rarity:'Epic',desc:'A hungry crimson edge that rewards aggression.',damage:37,speed:.94,crit:12,slot:'Main Weapon',kind:'weapon',color:0xb52f4d},
+ ancient_greatsword:{name:'Ancient Greatsword',cat:'Weapons',rarity:'Epic',desc:'A relic of the old guardians. Heavy, but devastating.',damage:46,speed:.78,crit:8,slot:'Main Weapon',kind:'weapon',color:0x9b8b72},
+ void_blade:{name:'Void Blade',cat:'Weapons',rarity:'Legendary',desc:'A fractured blade carrying the cold of the void.',damage:58,speed:1.12,crit:16,slot:'Main Weapon',kind:'weapon',color:0x5e38b8},
+ dual_daggers:{name:'Dual Daggers',cat:'Weapons',rarity:'Rare',desc:'Twin blades built for swift, precise strikes.',damage:19,speed:1.35,crit:15,slot:'Main Weapon',kind:'weapon',color:0x93b7c7},
+ arcane_staff:{name:'Arcane Staff',cat:'Weapons',rarity:'Rare',desc:'A channel for old magic and distant attacks.',damage:29,speed:.9,crit:9,slot:'Main Weapon',kind:'weapon',color:0x63c8d9,range:85},
+ rebirth_blade:{name:'Legendary Rebirth Blade',cat:'Weapons',rarity:'Mythic',desc:'The blade of a soul returned from the edge of oblivion.',damage:82,speed:1.18,crit:22,slot:'Main Weapon',kind:'weapon',color:0xf2c56b},
+ iron_helm:{name:'Iron Warden Helm',cat:'Armour',rarity:'Uncommon',desc:'A battered helm that turns aside glancing blows.',slot:'Helmet',def:3,hp:5},
+ warden_chest:{name:'Warden Chestplate',cat:'Armour',rarity:'Rare',desc:'Layered plates over hardened leather.',slot:'Chest Armour',def:8,hp:18},
+ hunter_gloves:{name:'Hunter Gloves',cat:'Armour',rarity:'Uncommon',desc:'Reinforced gloves with a sure grip.',slot:'Gloves',def:2,crit:2},
+ grave_leggings:{name:'Grave Leggings',cat:'Armour',rarity:'Rare',desc:'Darkened greaves salvaged from a tomb knight.',slot:'Leg Armour',def:4,hp:10},
+ swift_boots:{name:'Swift Boots',cat:'Armour',rarity:'Epic',desc:'Light boots that carry the wearer over broken ground.',slot:'Boots',def:2,speed:5},
+ guardian_charm:{name:'Guardian Sigil',cat:'Armour',rarity:'Legendary',desc:'A seal that steadies the body against harm.',slot:'Accessory',def:5,hp:22,crit:3},
+ small_potion:{name:'Small Health Potion',cat:'Consumables',rarity:'Common',desc:'Restores 45 HP.',heal:45},
+ greater_potion:{name:'Greater Health Potion',cat:'Consumables',rarity:'Rare',desc:'Restores 110 HP.',heal:110},
+ mana_potion:{name:'Mana Potion',cat:'Consumables',rarity:'Uncommon',desc:'Restores 60 mana.',mana:60},
+ stamina_potion:{name:'Stamina Potion',cat:'Consumables',rarity:'Uncommon',desc:'Restores 60 stamina.',stamina:60},
+ strength_elixir:{name:'Strength Elixir',cat:'Consumables',rarity:'Rare',desc:'Increases attack damage by 25% for 30 seconds.',buff:'strength'},
+ defence_elixir:{name:'Defence Elixir',cat:'Consumables',rarity:'Rare',desc:'Increases physical defence by 35% for 30 seconds.',buff:'defence'},
+ shadow_ore:{name:'Shadow Ore',cat:'Materials',rarity:'Uncommon',desc:'A cold mineral used by forgotten smiths.'},
+ monster_fang:{name:'Monster Fang',cat:'Materials',rarity:'Common',desc:'A sharp trophy taken from a fallen creature.'},
+ guardian_core:{name:'Guardian Core',cat:'Materials',rarity:'Epic',desc:'A condensed fragment of guardian essence.'},
+ ancient_seal:{name:'Ancient Seal',cat:'Quest Items',rarity:'Legendary',desc:'A unique seal recovered from a chapter guardian.'},
+ coins:{name:'Coins',cat:'Materials',rarity:'Common',desc:'Currency recovered from the fallen.'}
+};
+const EQUIP_SLOTS=['Helmet','Chest Armour','Gloves','Leg Armour','Boots','Main Weapon','Secondary Weapon','Accessory'];
+let inv={items:{},equipped:{},unique:[],coins:0,mana:100,maxMana:100,stamina:100,maxStamina:100,buffs:{strength:0,defence:0}};
+let invCategory='All',selectedItem=null,invOpen=false,lootObjects=[],equipVisuals=[];
+function invLoad(){
+ try{const raw=localStorage.getItem(INV_KEY);if(raw){const d=JSON.parse(raw);if(d&&d.version===1){inv={...inv,...d.data,items:{...(d.data.items||{})},equipped:{...(d.data.equipped||{})},unique:Array.isArray(d.data.unique)?d.data.unique:[]}}}}catch(err){console.warn('Inventory save was invalid; starting safely.',err)}
+ if(!Object.keys(inv.items).length){inv.items={small_potion:3,mana_potion:1,stamina_potion:1};inv.equipped={'Main Weapon':'iron_sword'};}
+ for(const slot of EQUIP_SLOTS)if(!(slot in inv.equipped))inv.equipped[slot]=null;
+ invSave();
+}
+function invSave(){try{localStorage.setItem(INV_KEY,JSON.stringify({version:1,data:inv}))}catch(e){console.warn('Could not save inventory',e)}}
+function qty(id){return Math.max(0,Number(inv.items[id]||0))}
+function addItem(id,n=1,unique=false){if(!ITEM_DB[id])return;if(unique&&inv.unique.includes(id))return;inv.items[id]=qty(id)+n;if(unique)inv.unique.push(id);invSave();renderInventory();toast('+'+n+' '+ITEM_DB[id].name)}
+function removeItem(id,n=1){if(qty(id)<n)return false;inv.items[id]=qty(id)-n;invSave();return true}
+function equippedId(slot){return inv.equipped[slot]||null}
+function equipmentStats(){
+ let s={damage:0,defence:0,hp:0,speed:0,crit:0,weapon:ITEM_DB[equippedId('Main Weapon')]||ITEM_DB.iron_sword};
+ for(const slot of EQUIP_SLOTS){const it=ITEM_DB[equippedId(slot)];if(it){s.damage+=it.damage||0;s.defence+=it.def||0;s.hp+=it.hp||0;s.speed+=it.speed||0;s.crit+=it.crit||0}}
+ 
+ if(inv.buffs.defence>0)s.defence=Math.round(s.defence*1.35);
+ return s;
+}
+function getCombatDamage(){const st=equipmentStats(),w=st.weapon;let base=(35+st.damage)*(inv.buffs.strength>0?1.25:1);let crit=Math.random()<Math.min(.75,st.crit)/100;return Math.round(base*(crit?1.8:1)*(w.speed||1))}
+function getMoveSpeed(){return Math.max(25,42+equipmentStats().speed)}
+function takePlayerDamage(amount){const def=equipmentStats().defence;let dealt=Math.max(1,Math.round(amount*(100/(100+def))));playerHP=Math.max(0,playerHP-dealt);if(playerHP<=0){running=false;$('start').style.display='grid';$('play').textContent='RESTART WORLD';toast('ARYAN HAS FALLEN')}return dealt}
+function equipItem(id){
+ const it=ITEM_DB[id];if(!it||!qty(id)||!it.slot)return;
+ if(it.slot==='Main Weapon'&&inv.equipped['Main Weapon']===id)return;
+ const old=inv.equipped[it.slot];inv.equipped[it.slot]=id;
+ if(old&&old!==id)inv.items[old]=qty(old)+1;
+ removeItem(id,1);invSave();applyEquipmentVisuals();renderInventory();toast(it.name+' equipped');
+}
+function applyEquipmentVisuals(){
+ for(const o of equipVisuals){player.remove(o);o.traverse?.(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})}equipVisuals=[];
+ const id=equippedId('Main Weapon'),it=ITEM_DB[id]||ITEM_DB.iron_sword;
+ // Keep the existing character and animations intact; add a light procedural weapon in the right hand.
+ if(blade)blade.visible=false;if(bladeHandle)bladeHandle.visible=false;
+ const g=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:it.color||0xaab4c4,metalness:.72,roughness:.28,emissive:it.color||0x222222,emissiveIntensity:.12});
+ const h=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.4,6),mat(0x493426));h.position.y=-1.5;g.add(h);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(id==='ancient_greatsword'||id==='rebirth_blade'?.75:.38,.24,id==='ancient_greatsword'||id==='rebirth_blade'?7:5.2),metal);b.position.set(0,1.3,.1);b.rotation.x=.25;g.add(b);
+ const guard=new THREE.Mesh(new THREE.BoxGeometry(1.3,.25,.35),metal);guard.position.y=-.15;g.add(guard);
+ g.position.set(3.3,5.2,2.1);g.rotation.x=.3;player.add(g);equipVisuals.push(g);
+ // Basic armour silhouettes are deliberately subtle and do not replace Aryan's rig.
+ const armourMat=new THREE.MeshStandardMaterial({color:0x596070,metalness:.55,roughness:.48});
+ if(equippedId('Helmet')){let helm=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8,0,Math.PI*2,0,Math.PI*.55),armourMat);helm.position.set(0,9.65,-.08);player.add(helm);equipVisuals.push(helm)}
+ if(equippedId('Chest Armour')){let chest=new THREE.Mesh(new THREE.BoxGeometry(3.8,4.5,2.5),armourMat);chest.position.set(0,5.3,.03);player.add(chest);equipVisuals.push(chest)}
+}
+function useItem(id){
+ const it=ITEM_DB[id];if(!it||qty(id)<=0)return;
+ if(it.heal){if(playerHP>=maxHP+equipmentStats().hp){toast('HEALTH IS ALREADY FULL');return}playerHP=Math.min(maxHP+equipmentStats().hp,playerHP+it.heal)}
+ else if(it.mana){inv.mana=Math.min(inv.maxMana,inv.mana+it.mana)}
+ else if(it.stamina){inv.stamina=Math.min(inv.maxStamina,inv.stamina+it.stamina)}
+ else if(it.buff){inv.buffs[it.buff]=30}
+ else {toast('THIS ITEM CANNOT BE USED');return}
+ removeItem(id,1);invSave();renderInventory();toast(it.name+' used');
+}
+function itemAction(id){const it=ITEM_DB[id];if(!it)return;selectedItem=id;renderInventory()}
+function renderInventory(){
+ const panel=$('inventoryPanel');if(!panel)return;
+ $('invCoins').textContent=inv.coins;
+ $('invGrid').innerHTML='';
+ const ids=Object.keys(inv.items).filter(id=>qty(id)>0&&ITEM_DB[id]&&(invCategory==='All'||ITEM_DB[id].cat===invCategory));
+ if(!ids.length)$('invGrid').innerHTML='<div class="invEmpty">No items in this category.</div>';
+ for(const id of ids){const it=ITEM_DB[id],el=document.createElement('button');el.className='invSlot'+(selectedItem===id?' selected':'');el.style.setProperty('--rarity',RARITY[it.rarity]);el.innerHTML='<span class="invIcon">'+({Weapons:'⚔',Armour:'⬡',Consumables:'✚',Materials:'◆','Quest Items':'✦'}[it.cat]||'◆')+'</span><span class="invName"></span><span class="invQty">×'+qty(id)+'</span>';el.querySelector('.invName').textContent=it.name;el.title=it.name;el.onclick=()=>itemAction(id);$('invGrid').appendChild(el)}
+ const id=selectedItem&&ids.includes(selectedItem)?selectedItem:ids[0];selectedItem=id||null;
+ const detail=$('invDetail');if(!id){detail.innerHTML='<div class="invEmpty">Select an item to inspect it.</div>';return}
+ const it=ITEM_DB[id];detail.innerHTML='<div class="detailRarity" style="color:'+RARITY[it.rarity]+'">'+it.rarity+' · '+it.cat+'</div><h3></h3><p></p><div class="detailStats"></div><div class="detailActions"></div>';
+ detail.querySelector('h3').textContent=it.name;detail.querySelector('p').textContent=it.desc;
+ detail.querySelector('.detailStats').textContent=[it.damage?'Damage +'+it.damage:'',it.def?'Defence +'+it.def:'',it.hp?'Max HP +'+it.hp:'',it.crit?'Critical +'+it.crit+'%':'',it.speed?'Movement +'+it.speed:'',it.heal?'Restore '+it.heal+' HP':''].filter(Boolean).join('  ·  ')||'Quantity: '+qty(id);
+ const actions=detail.querySelector('.detailActions');
+ if(it.slot){let b=document.createElement('button');b.textContent=equippedId(it.slot)===id?'EQUIPPED':'EQUIP';b.disabled=equippedId(it.slot)===id;b.onclick=()=>equipItem(id);actions.appendChild(b)}
+ if(it.heal||it.mana||it.stamina||it.buff){let b=document.createElement('button');b.textContent='USE';b.onclick=()=>useItem(id);actions.appendChild(b)}
+ if(it.cat!=='Quest Items'&&it.slot!=='Main Weapon'&&id!=='coins'){let b=document.createElement('button');b.className='subtle';b.textContent='DISCARD 1';b.onclick=()=>{removeItem(id,1);invSave();renderInventory()};actions.appendChild(b)}
+ const equip=$('equipSlots');equip.innerHTML='';for(const slot of EQUIP_SLOTS){const row=document.createElement('div');row.className='equipRow';const current=equippedId(slot),name=current?ITEM_DB[current]?.name||current:'Empty';row.innerHTML='<span></span><b></b>';row.children[0].textContent=slot;row.children[1].textContent=name;equip.appendChild(row)}
+ const st=equipmentStats();$('statAttack').textContent=35+st.damage;$('statDefence').textContent=st.defence;$('statMaxHp').textContent=maxHP+st.hp;$('statCrit').textContent=st.crit+'%';$('statSpeed').textContent=getMoveSpeed();$('statLevel').textContent=level;$('statWeapon').textContent=st.weapon.name;
+}
+function toggleInventory(force){invOpen=typeof force==='boolean'?force:!invOpen;$('inventoryPanel').classList.toggle('open',invOpen);$('inventoryPanel').setAttribute('aria-hidden',String(!invOpen));if(invOpen){renderInventory();$('mapModal').style.display='none'}}
+function spawnLoot(x,z,id,n=1,unique=false){
+ if(!ITEM_DB[id])return;if(unique&&inv.unique.includes(id))return;
+ const color=new THREE.Color(RARITY[ITEM_DB[id].rarity]||'#ffffff'),group=new THREE.Group();
+ const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8,0),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.7,transparent:true,opacity:.9}));
+ group.add(orb);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,.18,5,16),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));ring.rotation.x=Math.PI/2;group.add(ring);
+ group.position.set(x,heightAt(x,z)+3,z);scene.add(group);lootObjects.push({group,x,z,id,n,unique,age:0});
+}
+function collectLoot(dt){
+ for(let i=lootObjects.length-1;i>=0;i--){const l=lootObjects[i];l.age+=dt;l.group.rotation.y+=dt*1.3;l.group.position.y=heightAt(l.x,l.z)+3+Math.sin(l.age*2.5)*.55;
+ const d=Math.hypot(player.position.x-l.x,player.position.z-l.z);
+ if(d<11){if(l.id==='coins'){inv.coins+=l.n;invSave();toast('+'+l.n+' COINS')}else addItem(l.id,l.n,l.unique);scene.remove(l.group);l.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});lootObjects.splice(i,1)}
+ }
+}
+function enemyLoot(e){
+ if(e.type==='boss'){
+  spawnLoot(e.x,e.z,'guardian_core',1);spawnLoot(e.x+5,e.z,'greater_potion',2);
+  const bossWeapon=['shadow_sword','blood_reaper','ancient_greatsword','void_blade','rebirth_blade'][Math.min(4,Math.floor((CHAPTER_SEED-2)/2))];
+  spawnLoot(e.x-5,e.z,bossWeapon,1,true);spawnLoot(e.x,e.z+6,'ancient_seal',1,true);if(Math.random()<.55)spawnLoot(e.x+7,e.z+3,['warden_chest','swift_boots','guardian_charm'][CHAPTER_SEED%3],1,true);
+ }else{
+  if(Math.random()<.72)spawnLoot(e.x+(Math.random()*6-3),e.z,'coins',5+Math.floor(Math.random()*11));
+  if(Math.random()<.22)spawnLoot(e.x,e.z+3,'small_potion',1);
+  if(Math.random()<.24)spawnLoot(e.x-3,e.z,'monster_fang',1);
+  if(Math.random()<.075)spawnLoot(e.x+3,e.z,'shadow_ore',1);
+  if(Math.random()<.035){const pool=['iron_helm','warden_chest','hunter_gloves','grave_leggings','swift_boots','guardian_charm','dual_daggers','shadow_sword'];spawnLoot(e.x,e.z-4,pool[Math.floor(Math.random()*pool.length)],1)}
+ }
+}
+function addInventoryUI(){
+ const hud=$('hud');if(!$('inventoryButton')){const b=document.createElement('button');b.id='inventoryButton';b.textContent='✦ INVENTORY [I]';b.onclick=()=>toggleInventory();hud.appendChild(b)}
+ const wrap=document.createElement('section');wrap.id='inventoryPanel';wrap.setAttribute('aria-hidden','true');wrap.innerHTML=`
+ <div class="invWindow">
+  <header class="invHeader"><div><small>ARYAN · HUNTER EQUIPMENT</small><h2>INVENTORY</h2></div><div class="invCurrency">◈ <span id="invCoins">0</span></div><button id="invClose" aria-label="Close inventory">×</button></header>
+  <div class="invTabs"><button data-cat="All">ALL</button><button data-cat="Weapons">WEAPONS</button><button data-cat="Armour">ARMOUR</button><button data-cat="Consumables">CONSUMABLES</button><button data-cat="Materials">MATERIALS</button><button data-cat="Quest Items">QUEST</button></div>
+  <div class="invBody"><div class="invLeft"><div class="invGrid" id="invGrid"></div><div class="invHint">Select an item to inspect, equip or use it.</div></div>
+   <aside class="invRight"><div class="invSectionTitle">ITEM DETAILS</div><div id="invDetail" class="invDetail"></div><div class="invSectionTitle">EQUIPMENT</div><div id="equipSlots" class="equipSlots"></div><div class="invSectionTitle">CHARACTER</div>
+   <div class="statGrid"><span>Level</span><b id="statLevel">1</b><span>Attack</span><b id="statAttack">35</b><span>Defence</span><b id="statDefence">0</b><span>Maximum HP</span><b id="statMaxHp">100</b><span>Critical</span><b id="statCrit">0%</b><span>Move speed</span><b id="statSpeed">42</b></div><div class="equippedWeapon">Weapon: <b id="statWeapon">Iron Sword</b></div>
+   </aside></div><footer class="invFooter">I / ESC · CLOSE INVENTORY</footer>
+ </div>`;
+ document.body.appendChild(wrap);
+ $('invClose').onclick=()=>toggleInventory(false);
+ wrap.addEventListener('pointerdown',e=>{if(e.target===wrap)toggleInventory(false)});
+ wrap.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{invCategory=b.dataset.cat;wrap.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('active',x===b));renderInventory()});
+ wrap.querySelector('[data-cat="All"]').classList.add('active');
+}
+invLoad();addInventoryUI();applyEquipmentVisuals();renderInventory();
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'&&!e.repeat){e.preventDefault();toggleInventory()}if(e.key==='Escape'&&invOpen)toggleInventory(false)});
+
+</script></body></html>

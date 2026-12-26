@@ -1,0 +1,22 @@
+SHADOW REBIRTH — PHASE 07
+
+Incremental update based on the supplied Phase 06 project. The ten separate chapter pages, Chapter 1, chapter hub, existing progression keys, player, world layout, portal, and localStorage progression are retained.
+
+Phase 07 additions:
+- Chapter-specific sky/fog and terrain palette identity for Chapters 2–10.
+- Lightweight procedural biome signature formations around each chapter's existing landmark area.
+- Distinct chapter guardian material, glow, crown/horn silhouette and named encounter identity.
+- Guardian health HUD, per-enemy overhead health bars, damage burst feedback, attack pose animation, and telegraphed guardian heavy-strike/shockwave attacks.
+- More explicit mission progress messaging and responsive combat HUD sizing.
+- Fixed a pre-existing JavaScript syntax error in the seeded terrain function (duplicate `ridge` declaration) across the pages, including Chapter 1.
+
+Validation performed:
+- Node.js syntax check passed for every HTML module script.
+- Local relative href/location navigation targets checked; no missing targets found.
+- Existing chapter unlock and completion localStorage keys inspected and retained.
+- ZIP integrity checked after packaging.
+
+Not tested:
+- No live browser/WebGL gameplay session was run.
+- No Android device/touch-control test, cross-browser test, combat balance test, or real-world FPS benchmark was run.
+- Three.js CDN availability and static-host deployment remain environment-dependent.

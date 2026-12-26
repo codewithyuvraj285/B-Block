@@ -1,0 +1,35 @@
+SHADOW REBIRTH — PHASE 08 NOTES
+
+Implementation approach:
+- Modified the supplied Phase 07 files directly; no replacement demo or new game architecture was created.
+- Kept index.html, chapters.html and levels/level-2.html through levels/level-10.html as separate pages.
+- Inventory logic is injected into each chapter's existing Three.js module scope so it can integrate with the actual player, enemy list, health, combat loop, terrain height function and toast system.
+- No additional runtime library or server dependency was introduced.
+
+Features:
+- Dark fantasy violet inventory overlay, category tabs, responsive item grid, item detail panel, equipment slots and character statistics.
+- Keyboard I / Escape controls and a HUD button for touch devices.
+- Eight weapon definitions: Iron Sword, Shadow Sword, Blood Reaper, Ancient Greatsword, Void Blade, Dual Daggers, Arcane Staff and Legendary Rebirth Blade.
+- Equipment slots: Helmet, Chest Armour, Gloves, Leg Armour, Boots, Main Weapon, Secondary Weapon and Accessory.
+- Armour and weapon bonuses are included in live damage, defence, critical chance, movement speed and HP calculations.
+- Existing Aryan model and animations remain. A lightweight procedural weapon mesh and selected armour silhouettes are attached to the existing player group.
+- Health, mana and stamina potions; timed strength and defence elixirs.
+- Common through Mythic rarity palette, item stacking, item selection, inspection, equip/use/discard.
+- Enemy drops, improved boss loot, glowing ground pickup objects and proximity-based automatic collection.
+- Versioned inventory data saved in localStorage at shadowRebirthInventory_v1. Existing chapter progression keys are untouched.
+
+Testing actually performed:
+- Node.js --check on the module script in all 10 chapter pages: PASS.
+- Required chapter HTML file count (Chapter 1 plus Chapters 2–10): PASS.
+- Local ZIP archive integrity check: PASS.
+- Static check that original chapter progression key strings remain present: PASS.
+- Static check that inventory save key is versioned and separate from progression keys: PASS.
+- Relative chapter navigation targets: checked for existence.
+
+Not tested / limitations:
+- No browser was launched and no live Three.js/WebGL session was run.
+- No Android handset or touch interaction test was performed.
+- No automated combat simulation was run; actual balance, enemy damage, loot probabilities and equipment progression need gameplay tuning.
+- The visual armour implementation currently includes simple helmet/chest silhouettes; gloves, leg armour, boots and accessory are represented through stats/equipment UI but do not yet have dedicated visible mesh attachments.
+- Mana and stamina are tracked and restored by consumables, but the existing combat prototype has no mana/stamina-consuming skills, so these resources currently have no combat expenditure.
+- The existing game still depends on the Three.js CDN and requires internet access to load Three.js.
