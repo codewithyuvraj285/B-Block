@@ -1,0 +1,26 @@
+SHADOW REBIRTH - LEVEL 1 (GUILD UPDATE)
+
+Run (laptop, landscape): install Node.js, then double-click start-game.bat (Mac/Linux: ./start-game.sh).
+It opens http://localhost:8000. On a TV use HDMI, or open http://<laptop-ip>:8000 in the TV browser.
+
+Phone remote: phone and laptop on the same Wi-Fi, press '📱 Remote' and scan the QR code.
+Allow Node.js on private networks if Windows Firewall asks. Menus: stick moves selection, ACT/OK picks, BACK closes.
+Internet is needed once for Three.js (jsDelivr). Opening index.html directly from disk will not work.
+
+Controls: WASD move, Space/ATK attack, Shift/DASH, E/ACT interact, Q potion, I inventory, M map, 1/2 dagger/sword.
+
+New files
+  server.js         laptop web server + phone relay (no npm install)
+  remote.html       the phone controller
+  rpg/remote-host.js  turns phone input into game input
+  vendor/qr/        QR generator (from qrcode-terminal, licence included)
+  rpg/core.js       rules: missions, rewards, shop, level up, save (no 3D code)
+  rpg/game.js       guild, NPCs, monsters, herbs, markers, windows
+  rpg/hero.js       loads and animates the v67 character
+  rpg/hero-anim.js  skeleton and animations copied from the character file
+  rpg/hero.bin      character mesh reduced to about 70k triangles (1.3 MB)
+
+Saves: shadowRebirthRPG_v1 (progress) + existing shadowRebirthInventory_v1 (items).
+An older inventory is copied to shadowRebirthInventory_v1_backup before the first new game.
+
+Balance numbers are at the top of rpg/core.js.

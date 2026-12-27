@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Shadow Rebirth Remote</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d18;color:#eef2ff;font:700 13px system-ui,Arial;touch-action:none}
+#status{position:fixed;top:6px;left:0;right:0;text-align:center;font-size:11px;color:#ffb4b4;pointer-events:none}#status.ok{color:#8ff0a8}
+#pad{position:fixed;left:0;top:0;bottom:0;width:40%}#base,#knob{position:fixed;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#base{width:130px;height:130px;border:2px solid #a78bfa88;left:20%;top:62%}#knob{width:60px;height:60px;background:#6d4bb8;left:20%;top:62%}
+#look{position:fixed;left:40%;right:0;top:0;bottom:0;display:flex;justify-content:center;padding-top:34%;color:#596080;font-size:11px}
+button{position:fixed;border:1px solid #a78bfa;background:#20173a;color:#fff;border-radius:50%;font:700 13px system-ui;width:68px;height:68px}
+button.down{background:#7c4fd6}
+[data-c=atk]{right:22px;bottom:22px;width:92px;height:92px;font-size:17px;background:#5b1f33}[data-hold=shift]{right:128px;bottom:18px}
+[data-c=act]{right:28px;bottom:130px;background:#4a3b10}[data-c=potion]{right:118px;bottom:104px}
+.top{top:26px;height:40px;width:74px;border-radius:9px;font-size:11px}[data-c=bag]{right:14px}[data-c=map]{right:96px}[data-c=back]{right:178px}
+#turn{display:none;position:fixed;inset:0;z-index:9;background:#0b0d18;place-items:center;text-align:center;font-size:18px;padding:30px}
+@media(orientation:portrait){#turn{display:grid}}
+</style></head><body>
+<div id="status">Connecting…</div>
+<div id="look">Yahan swipe karke camera ghumayein</div>
+<div id="pad"></div><div id="base"></div><div id="knob"></div>
+<button class="top" data-c="back">BACK</button><button class="top" data-c="map">MAP</button><button class="top" data-c="bag">BAG</button>
+<button data-c="potion">POTION</button><button data-c="act">ACT / OK</button><button data-hold="shift">DASH</button><button data-c="atk">ATTACK</button>
+<div id="turn">📱↻<br>Phone ko landscape mein ghumayein</div>
+<script>
+const $ = id => document.getElementById(id), room = new URLSearchParams(location.search).get('room') || '';
+let ws, stick = { x: 0, y: 0 }, padId = null, lookId = null, origin, last;
+const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws?role=remote&room=${encodeURIComponent(room)}`);
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'peer') { $('status').textContent = m.on ? '● Game se connected' : 'Laptop par game khuli rakhein…'; $('status').className = m.on ? 'ok' : ''; } };
+  ws.onclose = () => { $('status').textContent = 'Connection toot gaya, dobara jod raha hai…'; $('status').className = ''; setTimeout(connect, 1500); };
+}
+if (room) connect(); else $('status').textContent = 'Game screen ka QR code scan karein.';
+function place(x, y) { $('knob').style.left = x + 'px'; $('knob').style.top = y + 'px'; }
+function release() { padId = lookId = null; stick = { x: 0, y: 0 }; $('knob').style.cssText = $('base').style.cssText = ''; send({ t: 'release' }); document.querySelectorAll('button.down').forEach(b => b.classList.remove('down')); }
+$('pad').onpointerdown = e => { if (padId !== null) return; padId = e.pointerId; $('pad').setPointerCapture(padId); origin = { x: e.clientX, y: e.clientY }; $('base').style.left = e.clientX + 'px'; $('base').style.top = e.clientY + 'px'; place(e.clientX, e.clientY); };
+$('pad').onpointermove = e => { if (e.pointerId !== padId) return; let dx = e.clientX - origin.x, dy = e.clientY - origin.y; const l = Math.hypot(dx, dy), k = l > 55 ? 55 / l : 1; dx *= k; dy *= k; place(origin.x + dx, origin.y + dy); stick = { x: dx / 55, y: -dy / 55 }; send({ t: 'stick', ...stick }); };
+$('pad').onpointerup = $('pad').onpointercancel = e => { if (e.pointerId !== padId) return; padId = null; stick = { x: 0, y: 0 }; $('knob').style.cssText = $('base').style.cssText = ''; send({ t: 'stick', x: 0, y: 0 }); };
+$('look').onpointerdown = e => { lookId = e.pointerId; $('look').setPointerCapture(lookId); last = { x: e.clientX, y: e.clientY }; };
+$('look').onpointermove = e => { if (e.pointerId !== lookId) return; send({ t: 'look', x: e.clientX - last.x, y: e.clientY - last.y }); last = { x: e.clientX, y: e.clientY }; };
+$('look').onpointerup = $('look').onpointercancel = () => lookId = null;
+document.querySelectorAll('button').forEach(b => {
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); navigator.vibrate?.(15); send(b.dataset.hold ? { t: 'hold', k: b.dataset.hold, on: true } : { t: 'press', c: b.dataset.c }); };
+  b.onpointerup = b.onpointercancel = () => { b.classList.remove('down'); if (b.dataset.hold) send({ t: 'hold', k: b.dataset.hold, on: false }); };
+});
+// heartbeat: the game stops the character if these stop arriving
+setInterval(() => { if (padId !== null) send({ t: 'stick', ...stick }); if (document.querySelector('[data-hold].down')) send({ t: 'hold', k: 'shift', on: true }); }, 150);
+document.addEventListener('visibilitychange', () => document.hidden && release());
+addEventListener('contextmenu', e => e.preventDefault());
+</script></body></html>

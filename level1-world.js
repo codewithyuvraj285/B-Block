@@ -486,6 +486,7 @@ function buildBoulders(group) {
 
 /* ---------- 10. village with glowing windows ---------- */
 const HOUSE = 1.85;
+export const houses = []; // house centres, read by the Level 1 guild placement
 function buildVillage(group) {
   const plaster = std(0xc9b89a, { map: dirtTex, bumpMap: dirtTex, bumpScale: 1 });
   const stone = rockMat(), timber = std(0x4a3123, { map: dirtTex });
@@ -525,7 +526,7 @@ function buildVillage(group) {
     if (roadDist(x, z) < 19 || ground(x, z) < 3 || slopeAt(x, z) > .25 || placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 45)) continue;
     placed.push([x, z, .88 + (i % 3) * .1, Math.atan2(-570 - x, 170 - z)]);
   }
-  for (const p of placed) house(...p);
+  for (const p of placed) { house(...p); houses.push([p[0], p[1]]); }
   // fences and lantern posts
   for (let i = 0; i < 16; i++) { const x = -668 + i * 11, z = 78, y = ground(x, z); box(group, x, y + 1.4, z, .7, 3, .7, timber); if (i < 15) { box(group, x + 5.5, y + 2.2, z, 11, .35, .3, timber); box(group, x + 5.5, y + 1.2, z, 11, .35, .3, timber); } }
   for (const [x, z] of [[-585,178], [-552,160], [-572,215], [-570,248], [-548,290], [-520,120]]) {

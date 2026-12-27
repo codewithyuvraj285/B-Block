@@ -17,14 +17,46 @@
 .invBody{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,.8fr);gap:12px;padding:12px;min-height:0;overflow:hidden}.invLeft{display:flex;flex-direction:column;min-height:0}.invGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;overflow:auto;min-height:220px;padding:2px}.invSlot{position:relative;min-height:82px;background:linear-gradient(145deg,#211b2c,#111019);border:1px solid var(--rarity);border-radius:7px;color:#eee;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;box-shadow:inset 0 0 12px color-mix(in srgb,var(--rarity) 12%,transparent)}.invSlot.selected{outline:2px solid #d9b2ff;background:#342044}.invIcon{font-size:23px;color:var(--rarity)}.invName{font-size:10px;text-align:center;line-height:1.2}.invQty{position:absolute;right:5px;top:4px;font-size:10px;color:#f1d38b}.invHint,.invFooter{font-size:9px;color:#887c96;letter-spacing:.8px;padding:9px}.invRight{border-left:1px solid #382b46;padding-left:12px;overflow:auto;min-height:0}.invSectionTitle{font-size:10px;letter-spacing:1.6px;color:#b68ce0;border-bottom:1px solid #473653;padding:8px 0;margin:2px 0 7px}.invDetail{min-height:100px}.invDetail h3{font-size:16px;margin:6px 0}.invDetail p{font-size:11px;line-height:1.45;color:#bcb2c8;margin:6px 0}.detailRarity{font-size:9px;letter-spacing:1px;text-transform:uppercase}.detailStats{font-size:10px;color:#e4c98d;line-height:1.5}.detailActions{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.detailActions button{background:#5c3280;border:1px solid #a879d2;color:white;border-radius:5px;padding:8px 12px;font-size:10px}.detailActions button:disabled{opacity:.45}.detailActions button.subtle{background:#211b29;border-color:#55445f;color:#c3b7ce}
 .equipSlots{display:grid;grid-template-columns:1fr 1fr;gap:5px}.equipRow{background:#17131e;border:1px solid #352941;border-radius:4px;padding:7px;display:flex;flex-direction:column;gap:3px}.equipRow span{font-size:9px;color:#9685a5}.equipRow b{font-size:10px;color:#e8dff0}.statGrid{display:grid;grid-template-columns:1fr auto;gap:6px;font-size:10px;padding:7px 0}.statGrid span{color:#a89bb4}.statGrid b{color:#f1d18b}.equippedWeapon{font-size:10px;color:#a99db5;padding:6px 0}.equippedWeapon b{color:#e3c5ff}.invEmpty{color:#92869d;font-size:11px;padding:25px 8px;text-align:center}
 @media(max-width:650px){#inventoryButton{top:auto;bottom:120px;right:12px;padding:10px;font-size:10px}.invWindow{max-height:91dvh}.invHeader{padding:10px 12px}.invHeader h2{font-size:18px}.invTabs{padding:7px}.invBody{grid-template-columns:1fr;overflow:auto;gap:8px;padding:8px}.invGrid{grid-template-columns:repeat(4,minmax(0,1fr));min-height:170px;max-height:32dvh}.invSlot{min-height:69px}.invRight{border-left:0;border-top:1px solid #382b46;padding:7px 0 0;overflow:visible}.invDetail{min-height:70px}.equipSlots{grid-template-columns:1fr 1fr}.invFooter{padding:5px;text-align:center}}
+</style>
+<style>
+#mobile,#rpgTouch{display:none!important}
+#inventoryButton{top:128px!important;right:13px!important}
+#pairOpen{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;background:#20173a;color:#fff;border:1px solid #a78bfa;border-radius:8px;padding:8px 14px;font-weight:700}
+#pairBox{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:#05030be6}#pairBox.open{display:grid}
+.pairCard{text-align:center;max-width:460px;max-height:96dvh;overflow:auto;background:#0d1020;border:1px solid #ffd166;border-radius:14px;padding:14px 22px;font-size:13px}
+#pairQR svg{width:min(260px,42dvh);height:auto;border-radius:8px}#pairURL{color:#aab1c4;word-break:break-all}
+.pairCard button{background:#3b2a63;color:#fff;border:1px solid #a78bfa;border-radius:8px;padding:8px 14px;font-weight:700}
+.remoteFocus{outline:4px solid #ffd166!important;outline-offset:2px}
+@media(min-width:1600px){#hud .panel,#rpgPrompt,#toast,.rpgCard{zoom:1.35}}
+#rpgModal{position:fixed;inset:0;z-index:90;display:none;align-items:flex-end;justify-content:center;padding:12px;background:#0005}#rpgModal.open{display:flex}
+.rpgCard{width:min(520px,100%);max-height:80dvh;overflow:auto;background:#0d1020f2;border:1px solid #ffd16688;border-radius:14px;padding:14px 16px}
+.rpgCard h3{margin:0 0 6px;color:#ffd166;font-size:15px}.rpgCard p{margin:0 0 8px;line-height:1.5;font-size:13px}.rpgCard p:empty{display:none}
+.rpgRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #ffffff14;font-size:12px}.rpgRow small{display:block;color:#aab1c4}
+.rpgCard button{background:#3b2a63;color:#fff;border:1px solid #a78bfa;border-radius:8px;padding:8px 12px;font-weight:700;margin:0}.rpgCard button:disabled{opacity:.45}
+#rpgButtons{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:10px}
+#rpgPrompt{display:none;position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:5;background:#090d19e6;border:1px solid #ffd166;border-radius:8px;padding:7px 12px;font-size:12px;white-space:nowrap;pointer-events:none}
+#rpgHurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px #f22}
+#rpgLevelUp{position:fixed;top:22%;left:50%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:95;pointer-events:none;text-align:center;transition:.4s;white-space:nowrap}
+#rpgLevelUp b{display:block;font-size:40px;color:#ffd166;text-shadow:0 0 24px #ffb300}#rpgLevelUp span{font-size:13px}#rpgLevelUp.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#rpgTouch{display:none;position:fixed;right:12px;bottom:178px;z-index:6;flex-direction:column;gap:6px}
+#rpgTouch button{background:#20173add;color:#fff;border:1px solid #a78bfa;border-radius:10px;padding:10px;font:700 11px Arial;min-width:64px}
+@media(max-width:720px),(pointer:coarse){#rpgTouch{display:flex}#help{display:none}}
+@media(max-width:650px){#hud{padding:7px}#hud .panel{padding:6px 8px;font-size:11px}#hud .brand,#hud .panel .small{display:none}#hud #region{display:block}.stats{width:165px}
+ #hud .row:nth-child(2){position:fixed;left:7px;top:52px;flex-direction:column;align-items:flex-start!important;max-width:175px}#minimap{width:96px;height:70px}#inventoryButton{bottom:auto!important;top:118px!important;right:7px!important}}
 </style></head>
 <body>
 <div id="hud">
- <div class="row"><div class="panel"><div class="brand">SHADOW REBIRTH</div><div class="small">3D OPEN WORLD · PROTOTYPE BUILD 02</div><div class="small" id="region">FRONTIER VILLAGE</div></div><div class="panel stats"><div class="line"><b>ARYAN · LV <span id="lvl">1</span></b><span id="hptext">100 / 100 HP</span></div><div class="bar"><div id="hpbar" class="fill" style="width:100%"></div></div><div class="line"><span>EXPERIENCE</span><span id="xptext">0 / 100</span></div><div class="bar"><div id="xpbar" class="fill" style="width:0%"></div></div></div></div>
+ <div class="row"><div class="panel"><div class="brand">SHADOW REBIRTH</div><div class="small">3D OPEN WORLD · PROTOTYPE BUILD 02</div><div class="small" id="region">FRONTIER VILLAGE</div></div><div class="panel stats"><div class="line"><b>ARYAN · LV <span id="lvl">1</span></b><span id="hptext">100 / 100 HP</span></div><div class="bar"><div id="hpbar" class="fill" style="width:100%"></div></div><div class="line"><span>STAMINA</span><span id="xptext">100 / 100</span></div><div class="bar"><div id="xpbar" class="fill" style="width:100%"></div></div><div class="line"><span>GUILD POINTS</span><b id="rpgGP">0</b></div></div></div>
  <div class="row" style="align-items:flex-end"><div class="panel" id="objective"><b>EXPLORE MODE</b><br>Poori valley ghoom kar dekhiye.</div><div class="panel"><canvas id="minimap" width="316" height="232"></canvas><div class="small">WORLD RADAR · PRESS M FOR MAP</div></div></div>
 </div>
-<div id="help" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:none">WASD MOVE · MOUSE LOOK · SPACE ATTACK · SHIFT DASH · E INTERACT · 1/2/3 WEAPON · M MAP</div>
+<div id="help" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:none">WASD MOVE · MOUSE LOOK · SPACE ATTACK · SHIFT DASH · E INTERACT · Q POTION · 1/2 WEAPON · I BAG · M MAP</div>
 <div id="toast"></div>
+<button id="pairOpen">📱 Remote</button>
+<div id="pairBox"><div class="pairCard"><h3>PHONE KO REMOTE BANAYEIN</h3><div id="pairQR"></div><p id="pairStatus">Phone ka intezaar…</p><p>Phone aur laptop same Wi-Fi par hon, phir camera se QR scan karein.</p><small id="pairURL"></small><p><button id="fullBtn">FULL SCREEN</button> <button id="pairClose">CLOSE</button></p></div></div>
+<div id="rpgHurt"></div><div id="rpgPrompt"></div>
+<div id="rpgTouch"><button id="rpgAct">ACT</button><button id="rpgUse">POTION</button><button id="rpgMap">MAP</button></div>
+<div id="rpgModal"><div class="rpgCard"><h3 id="rpgTitle"></h3><p id="rpgText"></p><div id="rpgRows"></div><div id="rpgButtons"></div></div></div>
+<div id="rpgLevelUp"><b>LEVEL UP!</b><span>Level 2 · HP 125 · Attack 8 · Defense 4</span></div>
 <div id="levelComplete"><div class="level-card"><div class="small">CHAPTER 01 CLEARED</div><h2>THE VIOLET GATE IS OPEN</h2><p>Aryan has survived the frontier. The next chapter lies beyond the ancient gate.</p><button id="nextLevel">ENTER LEVEL 2</button><button id="replayLevel" style="background:#20263a">REPLAY LEVEL 1</button></div></div>
 <div id="mobile"><div class="pad"><span></span><button data-key="w">▲</button><span></span><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><div class="actions"><button data-key=" ">ATK</button><button data-key="shift">DASH</button></div></div>
 <div id="loading" style="position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#090b14;color:#e9ddff;font-family:system-ui,sans-serif;text-align:center">
@@ -40,11 +72,14 @@
  addEventListener('error',fail,true);addEventListener('unhandledrejection',fail);
 })();
 </script>
-<div id="start"><div class="card"><div class="small">AN ORIGINAL DARK FANTASY ACTION RPG</div><h1>SHADOW REBIRTH</h1><p style="color:#cbd5e1;line-height:1.6">Continue Aryan's journey in a connected 3D wilderness. Explore the abandoned frontier, cursed forest, river valley, ancient ruins and mountain paths.</p><p class="small">WASD / arrows move · mouse rotates camera · Space attacks · Shift dashes · M opens map</p><button id="play">ENTER THE WORLD</button><p class="small">Three.js procedural environment · Browser prototype</p><p class="small"><a href="chapters.html" style="color:#c4a6ff">CHAPTER SELECT</a></p></div></div>
+<div id="start"><div class="card"><div class="small">AN ORIGINAL DARK FANTASY ACTION RPG</div><h1>SHADOW REBIRTH</h1><p style="color:#cbd5e1;line-height:1.6">Continue Aryan's journey in a connected 3D wilderness. Explore the abandoned frontier, cursed forest, river valley, ancient ruins and mountain paths.</p><p class="small">WASD / arrows move · mouse rotates camera · Space attacks · Shift dashes · M opens map</p><button id="play">ENTER THE WORLD</button><p class="small">E interact · Q potion · I inventory</p><p><button id="newGame" style="background:#20263a">NEW GAME</button> <button style="background:#20263a" onclick="document.getElementById('pairOpen').click()">📱 CONNECT PHONE</button></p><p class="small"><a href="chapters.html" style="color:#c4a6ff">CHAPTER SELECT</a></p></div></div>
 <div id="mapModal"><div class="mapbox"><h2>WORLD OF SHADOW REBIRTH</h2><canvas id="worldmap" width="900" height="720"></canvas><p>Village · Cursed Forest · River Valley · Ancient Ruins · Mountain Region · Broken Statue Valley</p><button id="closeMap">CLOSE MAP</button></div></div>
 <script type="module">
 import * as THREE from 'three';
-import { createWorld, heightAt, blocked } from './level1-world.js';
+import { createWorld, heightAt, blocked, houses } from './level1-world.js';
+import { createRPG } from './rpg/game.js';
+import { loadHero } from './rpg/hero.js';
+import { createRemote } from './rpg/remote-host.js';
 const $=id=>document.getElementById(id),scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
@@ -71,29 +106,50 @@ function spawnEnemy(x,z,type='goblin'){if(!MONSTERS)return;let g=new THREE.Group
 [[-420,260],[-350,350],[-270,250],[-160,300],[80,250],[170,340],[270,250],[530,300],[700,570],[-700,-330],[-780,-200],[850,-400]].forEach((p,i)=>spawnEnemy(...p,i===11?'brute':'goblin'));
 function toast(t){let el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2100)}
 function movePlayer(dx,dz){let nx=THREE.MathUtils.clamp(player.position.x+dx,-HALF+8,HALF-8),nz=THREE.MathUtils.clamp(player.position.z+dz,-HALF+8,HALF-8);if(blocked(nx,nz)){if(!blocked(nx,player.position.z))nz=player.position.z;else if(!blocked(player.position.x,nz))nx=player.position.x;else return}player.position.x=nx;player.position.z=nz;player.position.y=heightAt(nx,nz)}
-function doAttack(){if(!running||attackCd>0)return;attackCd=.42/(equipmentStats().weapon.speed||1);attackAnim=.22;let hits=0;for(const e of enemies){if(e.dead)continue;let dx=e.x-player.position.x,dz=e.z-player.position.z,d=Math.hypot(dx,dz),a=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(a-face),Math.cos(a-face));if(d<(equipmentStats().weapon.range||25)&&Math.abs(diff)<1.15){e.hp-=weapon===2?42:weapon===3?32:35;e.flash=.15;hits++;if(e.hp<=0){e.dead=true;e.g.visible=false;kills++;xp+=35;toast('MONSTER DEFEATED +35 XP');if(xp>=100){xp-=100;level++;maxHP+=12;playerHP=maxHP;toast('LEVEL UP — HUNTER LEVEL '+level)}if(kills>=9&&!gateOpen){gateOpen=true;toast('VIOLET GATE AWAKENED')}}}}if(!hits)toast(weapon===1?'DAGGER SLASH':weapon===2?'SWORD STRIKE':'ARCANE SHOT')}
-function update(dt){if(!running)return;attackCd=Math.max(0,attackCd-dt);dashCd=Math.max(0,dashCd-dt);invul=Math.max(0,invul-dt);attackAnim=Math.max(0,attackAnim-dt);
-let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ix,iz);if(l){ix/=l;iz/=l;face=Math.atan2(ix,iz);let sp=keys.shift&&dashCd<=0?120:keys.shift?0:42;if(keys.shift&&dashCd<=0){dashCd=.8;invul=.38}movePlayer(ix*sp*dt,iz*sp*dt);player.rotation.y=face;legL.rotation.x=Math.sin(performance.now()*.012)*.5;legR.rotation.x=-legL.rotation.x;armR.rotation.x=Math.sin(performance.now()*.012)*.25}
-for(const e of enemies){if(e.dead)continue;e.cd=Math.max(0,e.cd-dt);let dx=player.position.x-e.x,dz=player.position.z-e.z,d=Math.hypot(dx,dz);if(d<190&&d>12){e.x+=dx/d*e.speed*dt;e.z+=dz/d*e.speed*dt;e.g.position.set(e.x,heightAt(e.x,e.z),e.z);e.g.rotation.y=Math.atan2(dx,dz)}if(d<16&&e.cd<=0&&invul<=0){playerHP-=e.type==='brute'?17:8;invul=.7;e.cd=1.05;toast('ARYAN TAKES DAMAGE');if(playerHP<=0){playerHP=0;running=false;$('start').style.display='grid';$('play').textContent='RESTART WORLD';toast('ARYAN HAS FALLEN') }}}
-let cx=player.position.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*34,cz=player.position.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*34,cy=player.position.y+13+Math.sin(cameraPitch)*34;camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+6,player.position.z);
-portal.rotation.y+=dt*.5;ring.rotation.z+=dt*.8;
-let distGate=Math.hypot(player.position.x-440,player.position.z-515);if(gateOpen&&distGate<22&&!levelCompleted){levelCompleted=true;running=false;localStorage.setItem('shadowRebirthLevel2Unlocked','yes');$('levelComplete').style.display='grid';$('objective').innerHTML='<b>CHAPTER 01 COMPLETE</b><br>The next gate has awakened.'}
-let region='FRONTIER VILLAGE';if(Math.hypot(player.position.x+520,player.position.z+410)<420)region='DENSE CURSED FOREST';else if(Math.abs(player.position.z+60*Math.sin(player.position.x*.003))<85)region='RIVER VALLEY';else if(Math.hypot(player.position.x-380,player.position.z-440)<130)region='ANCIENT RUINS';else if(Math.hypot(player.position.x-650,player.position.z+520)<500)region='MOUNTAIN REGION';else if(Math.hypot(player.position.x+730,player.position.z-740)<340)region='BROKEN STATUE VALLEY';$('region').textContent=region;
-$('hpbar').style.width=playerHP/maxHP*100+'%';$('hptext').textContent=Math.ceil(playerHP)+' / '+(maxHP+equipmentStats().hp)+' HP';$('xpbar').style.width=xp+'%';$('xptext').textContent=xp+' / 100';$('lvl').textContent=level;$('objective').innerHTML=!MONSTERS?'<b>EXPLORE MODE</b><br>Poori valley ghoom kar dekhiye.':gateOpen?'<b>MISSION 02 — REACH THE VIOLET GATE</b><br>Follow the eastern road to the ancient portal.':'<b>MISSION 01 — SURVIVE THE OUTSKIRTS</b><br>Defeat monsters: '+kills+' / 9. Explore the frontier.'}
-function drawMap(canvas,full=false){let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);let X=x=>(x+HALF)/WORLD*w,Z=z=>(z+HALF)/WORLD*h;c.drawImage(world.reliefMap,0,0,w,h);c.fillStyle='#d6a4ff';c.beginPath();c.arc(X(440),Z(515),full?12:5,0,7);c.fill();for(const e of enemies)if(!e.dead){c.fillStyle='#ff6a62';c.fillRect(X(e.x)-3,Z(e.z)-3,6,6)}c.fillStyle='#fff';c.beginPath();c.arc(X(player.position.x),Z(player.position.z),full?8:5,0,7);c.fill();c.strokeStyle='#fff';c.beginPath();c.moveTo(X(player.position.x),Z(player.position.z));c.lineTo(X(player.position.x)+Math.sin(face)*18,Z(player.position.z)+Math.cos(face)*18);c.stroke();if(full){c.fillStyle='#fff';c.font='18px sans-serif';[['FRONTIER VILLAGE',-570,170],['CURSED FOREST',-520,-410],['RIVER VALLEY',100,40],['MIRROR LAKE',-550,420],['ANCIENT RUINS',380,440],['MOUNTAINS',650,-520],['BROKEN STATUE',-730,740]].forEach(([t,x,z])=>c.fillText(t,X(x)+8,Z(z)-10))}}
+let hero=null,moving=false,dashing=0,remote=null;
+function doAttack(){if(!running||attackCd>0||rpg.busy||invOpen)return;const w=equipmentStats().weapon;attackCd=.45/(w.speed||1);attackAnim=.45;rpg.attack(face,w.range||14)}
+function update(dt){
+ const play=running&&!rpg.busy&&!invOpen;
+ attackCd=Math.max(0,attackCd-dt);dashCd=Math.max(0,dashCd-dt);attackAnim=Math.max(0,attackAnim-dt);dashing=Math.max(0,dashing-dt);
+ let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ix,iz);
+ const pad=remote?.stick();
+ if(pad){const sy=Math.sin(cameraYaw),cy_=Math.cos(cameraYaw);ix=sy*pad.y-cy_*pad.x;iz=cy_*pad.y+sy*pad.x;l=Math.hypot(ix,iz)}
+ moving=play&&l>0;
+ if(moving){ix/=l;iz/=l;face=Math.atan2(ix,iz);
+  if(keys.shift&&dashCd<=0&&rpg.useStamina(25)){dashCd=.8;dashing=.18}
+  const sp=dashing>0?120:getMoveSpeed();movePlayer(ix*sp*dt,iz*sp*dt);
+  legL.rotation.x=Math.sin(performance.now()*.012)*.5;legR.rotation.x=-legL.rotation.x}
+ player.rotation.y=face;
+ if(hero){ // the v67 character's own animations
+  if(attackAnim>0)hero.update(dt,'sword',1.0+(1-attackAnim/.45)*.6);else hero.update(dt,dashing>0?'run':moving?'walk':'idle')}
+ let cx=player.position.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*34,cz=player.position.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*34,cy=player.position.y+13+Math.sin(cameraPitch)*34;camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+6,player.position.z);
+ if(!running)return;
+ portal.rotation.y+=dt*.5;ring.rotation.z+=dt*.8;
+ if(play){rpg.update(dt,{moving,dashing:dashing>0});collectLoot(dt);for(const k in inv.buffs)inv.buffs[k]=Math.max(0,inv.buffs[k]-dt)}
+ rpg.hud(dt);
+}
+function drawMap(canvas,full=false){let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);let X=x=>(x+HALF)/WORLD*w,Z=z=>(z+HALF)/WORLD*h;c.drawImage(world.reliefMap,0,0,w,h);c.fillStyle='#d6a4ff';c.beginPath();c.arc(X(440),Z(515),full?12:5,0,7);c.fill();rpg.drawMarkers(c,X,Z,full);for(const e of enemies)if(!e.dead){c.fillStyle='#ff6a62';c.fillRect(X(e.x)-3,Z(e.z)-3,6,6)}c.fillStyle='#fff';c.beginPath();c.arc(X(player.position.x),Z(player.position.z),full?8:5,0,7);c.fill();c.strokeStyle='#fff';c.beginPath();c.moveTo(X(player.position.x),Z(player.position.z));c.lineTo(X(player.position.x)+Math.sin(face)*18,Z(player.position.z)+Math.cos(face)*18);c.stroke();if(full){c.fillStyle='#fff';c.font='18px sans-serif';[['FRONTIER VILLAGE',-570,170],['CURSED FOREST',-520,-410],['RIVER VALLEY',100,40],['MIRROR LAKE',-550,420],['ANCIENT RUINS',380,440],['MOUNTAINS',650,-520],['BROKEN STATUE',-730,740]].forEach(([t,x,z])=>c.fillText(t,X(x)+8,Z(z)-10))}}
 let perfWindow=0,perfFrames=0,renderScale=1;
-function loop(t){let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawMap($('minimap'));world.render(player.position);if(!loaded){loaded=true;window.gameLoad(100,'Ho gaya')}perfWindow+=dt;perfFrames++;if(perfWindow>=2){let fps=perfFrames/perfWindow;perfWindow=0;perfFrames=0;if(fps<34&&renderScale>.72){renderScale=Math.max(.72,renderScale-.08);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}else if(fps>53&&renderScale<1){renderScale=Math.min(1,renderScale+.04);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(t){let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawMap($('minimap'));world.render(player.position);if(!loaded){loaded=true;window.gameLoad(100,'Ho gaya')}perfWindow+=dt;perfFrames++;if(perfWindow>=2){let fps=perfFrames/perfWindow;perfWindow=0;perfFrames=0;if(fps<34&&renderScale>.72){renderScale=Math.max(.72,renderScale-.08);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}else if(fps>53&&renderScale<1){renderScale=Math.min(1,renderScale+.04);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}}requestAnimationFrame(loop)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
-addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(k===' '){e.preventDefault();doAttack()}if(k==='m'){$('mapModal').style.display=$('mapModal').style.display==='grid'?'none':'grid';drawMap($('worldmap'),true)}if(k==='e'&&Math.hypot(player.position.x-440,player.position.z-515)<30){if(gateOpen)toast('THE DUNGEON GATE IS OPEN');else toast('THE PORTAL IS DORMANT — DEFEAT THE GOBLINS')}if(['1','2','3'].includes(k)){weapon=+k;toast(['','DAGGER EQUIPPED','SWORD EQUIPPED','ARCANE GUN EQUIPPED'][weapon])}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(k===' '){e.preventDefault();doAttack()}if(k==='m'){$('mapModal').style.display=$('mapModal').style.display==='grid'?'none':'grid';drawMap($('worldmap'),true)}if(k==='escape')rpg.close();if(k==='e'&&!e.repeat&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30){if(rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else toast('THE PORTAL IS DORMANT — REACH LEVEL 2 AT THE GUILD')}else rpg.interact()}if(k==='q'&&!e.repeat)drinkPotion();if(k==='1')quickEquip(['iron_dagger','basic_dagger']);if(k==='2')quickEquip(['iron_sword'])});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let dragging=false,px=0,py=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;if(e.button===0&&e.detail>0&&running&&innerWidth>720)doAttack()});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging||innerWidth<=720)return;cameraYaw-=(e.clientX-px)*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-py)*.003,-.15,.85);px=e.clientX;py=e.clientY});
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k===' ')doAttack()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-$('play').onclick=()=>{$('start').style.display='none';$('inventoryButton').style.display='block';running=true;toast('THE FRONTIER AWAITS — EXPLORE FREELY')};$('closeMap').onclick=()=>$('mapModal').style.display='none';$('nextLevel').onclick=()=>location.href='levels/level-2.html';$('replayLevel').onclick=()=>location.reload();
+$('play').onclick=()=>{$('start').style.display='none';$('inventoryButton').style.display='block';running=true;rpg.start()};$('closeMap').onclick=()=>$('mapModal').style.display='none';$('nextLevel').onclick=()=>location.href='levels/level-2.html';$('replayLevel').onclick=()=>{$('levelComplete').style.display='none';running=true};
 
 // ================= PHASE 08: INVENTORY / EQUIPMENT / LOOT =================
 const INV_KEY='shadowRebirthInventory_v1';
 const RARITY={Common:'#b8b8c2',Uncommon:'#65d58a',Rare:'#58a9ff',Epic:'#bd79ff',Legendary:'#ffb84d',Mythic:'#ff5c91'};
 const ITEM_DB={
- iron_sword:{name:'Iron Sword',cat:'Weapons',rarity:'Common',desc:'A dependable frontier blade forged from dark iron.',damage:12,speed:1,crit:2,slot:'Main Weapon',kind:'weapon',color:0x9ba5b4},
+ basic_dagger:{name:'Basic Dagger',cat:'Weapons',rarity:'Common',desc:'A plain little blade. All you woke up with.',damage:0,speed:1,slot:'Main Weapon',kind:'weapon',color:0x8b929e,len:2.6},
+ iron_dagger:{name:'Iron Dagger',cat:'Weapons',rarity:'Uncommon',desc:'Quick and sharp. Attack +4.',damage:4,speed:1.15,slot:'Main Weapon',kind:'weapon',color:0xb8c2d0,len:3},
+ wooden_shield:{name:'Wooden Shield',cat:'Armour',rarity:'Common',desc:'Defence +3.',def:3,slot:'Secondary Weapon'},
+ leather_armor:{name:'Leather Armor',cat:'Armour',rarity:'Uncommon',desc:'Defence +5, HP +10.',def:5,hp:10,slot:'Chest Armour'},
+ basic_potion:{name:'Basic Healing Potion',cat:'Consumables',rarity:'Common',desc:'Restores 40 HP. Press Q to drink.',heal:40},
+ goblin_drop:{name:'Goblin Drop',cat:'Quest Items',rarity:'Uncommon',desc:'Proof of a goblin hunt. Submit at the Guild.'},
+ slime_core:{name:'Slime Core',cat:'Quest Items',rarity:'Uncommon',desc:'A wobbling core. Submit at the Guild.'},
+ medical_herb:{name:'Medical Herb',cat:'Quest Items',rarity:'Common',desc:'A glowing healing plant. Submit at the Guild.'},
+ iron_sword:{name:'Iron Sword',cat:'Weapons',rarity:'Common',desc:'A dependable frontier blade forged from dark iron.',damage:8,speed:1,crit:0,slot:'Main Weapon',kind:'weapon',color:0x9ba5b4},
  shadow_sword:{name:'Shadow Sword',cat:'Weapons',rarity:'Rare',desc:'A blade tempered in the silence between worlds.',damage:25,speed:1.08,crit:7,slot:'Main Weapon',kind:'weapon',color:0x7542c8},
  blood_reaper:{name:'Blood Reaper',cat:'Weapons',rarity:'Epic',desc:'A hungry crimson edge that rewards aggression.',damage:37,speed:.94,crit:12,slot:'Main Weapon',kind:'weapon',color:0xb52f4d},
  ancient_greatsword:{name:'Ancient Greatsword',cat:'Weapons',rarity:'Epic',desc:'A relic of the old guardians. Heavy, but devastating.',damage:46,speed:.78,crit:8,slot:'Main Weapon',kind:'weapon',color:0x9b8b72},
@@ -124,7 +180,6 @@ let inv={items:{},equipped:{},unique:[],coins:0,mana:100,maxMana:100,stamina:100
 let invCategory='All',selectedItem=null,invOpen=false,lootObjects=[],equipVisuals=[];
 function invLoad(){
  try{const raw=localStorage.getItem(INV_KEY);if(raw){const d=JSON.parse(raw);if(d&&d.version===1){inv={...inv,...d.data,items:{...(d.data.items||{})},equipped:{...(d.data.equipped||{})},unique:Array.isArray(d.data.unique)?d.data.unique:[]}}}}catch(err){console.warn('Inventory save was invalid; starting safely.',err)}
- if(!Object.keys(inv.items).length){inv.items={small_potion:3,mana_potion:1,stamina_potion:1};inv.equipped={'Main Weapon':'iron_sword'};}
  for(const slot of EQUIP_SLOTS)if(!(slot in inv.equipped))inv.equipped[slot]=null;
  invSave();
 }
@@ -134,7 +189,7 @@ function addItem(id,n=1,unique=false){if(!ITEM_DB[id])return;if(unique&&inv.uniq
 function removeItem(id,n=1){if(qty(id)<n)return false;inv.items[id]=qty(id)-n;invSave();return true}
 function equippedId(slot){return inv.equipped[slot]||null}
 function equipmentStats(){
- let s={damage:0,defence:0,hp:0,speed:0,crit:0,weapon:ITEM_DB[equippedId('Main Weapon')]||ITEM_DB.iron_sword};
+ let s={damage:0,defence:0,hp:0,speed:0,crit:0,weapon:ITEM_DB[equippedId('Main Weapon')]||ITEM_DB.basic_dagger};
  for(const slot of EQUIP_SLOTS){const it=ITEM_DB[equippedId(slot)];if(it){s.damage+=it.damage||0;s.defence+=it.def||0;s.hp+=it.hp||0;s.speed+=it.speed||0;s.crit+=it.crit||0}}
  
  if(inv.buffs.defence>0)s.defence=Math.round(s.defence*1.35);
@@ -151,23 +206,23 @@ function equipItem(id){
  removeItem(id,1);invSave();applyEquipmentVisuals();renderInventory();toast(it.name+' equipped');
 }
 function applyEquipmentVisuals(){
- for(const o of equipVisuals){player.remove(o);o.traverse?.(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})}equipVisuals=[];
- const id=equippedId('Main Weapon'),it=ITEM_DB[id]||ITEM_DB.iron_sword;
+ for(const o of equipVisuals){o.parent?.remove(o);o.traverse?.(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})}equipVisuals=[];
+ const id=equippedId('Main Weapon'),it=ITEM_DB[id]||ITEM_DB.basic_dagger;
  // Keep the existing character and animations intact; add a light procedural weapon in the right hand.
  if(blade)blade.visible=false;if(bladeHandle)bladeHandle.visible=false;
  const g=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:it.color||0xaab4c4,metalness:.72,roughness:.28,emissive:it.color||0x222222,emissiveIntensity:.12});
  const h=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.4,6),mat(0x493426));h.position.y=-1.5;g.add(h);
- const b=new THREE.Mesh(new THREE.BoxGeometry(id==='ancient_greatsword'||id==='rebirth_blade'?.75:.38,.24,id==='ancient_greatsword'||id==='rebirth_blade'?7:5.2),metal);b.position.set(0,1.3,.1);b.rotation.x=.25;g.add(b);
+ const b=new THREE.Mesh(new THREE.BoxGeometry(id==='ancient_greatsword'||id==='rebirth_blade'?.75:.38,.24,id==='ancient_greatsword'||id==='rebirth_blade'?7:it.len||5.2),metal);b.position.set(0,1.3,.1);b.rotation.x=.25;g.add(b);
  const guard=new THREE.Mesh(new THREE.BoxGeometry(1.3,.25,.35),metal);guard.position.y=-.15;g.add(guard);
- g.position.set(3.3,5.2,2.1);g.rotation.x=.3;player.add(g);equipVisuals.push(g);
+ if(hero){const len=b.geometry.parameters?.depth||it.len||2.6;h.position.set(0,0,0);h.rotation.x=Math.PI/2;guard.position.set(0,0,.8);guard.scale.set(1,1.6,1);b.rotation.x=0;b.position.set(0,0,.8+len/2);g.scale.setScalar(1/3.8);hero.hand.add(g)}else{g.position.set(3.3,5.2,2.1);g.rotation.x=.3;player.add(g)}equipVisuals.push(g);
  // Basic armour silhouettes are deliberately subtle and do not replace Aryan's rig.
  const armourMat=new THREE.MeshStandardMaterial({color:0x596070,metalness:.55,roughness:.48});
- if(equippedId('Helmet')){let helm=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8,0,Math.PI*2,0,Math.PI*.55),armourMat);helm.position.set(0,9.65,-.08);player.add(helm);equipVisuals.push(helm)}
- if(equippedId('Chest Armour')){let chest=new THREE.Mesh(new THREE.BoxGeometry(3.8,4.5,2.5),armourMat);chest.position.set(0,5.3,.03);player.add(chest);equipVisuals.push(chest)}
+ if(!hero&&equippedId('Helmet')){let helm=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8,0,Math.PI*2,0,Math.PI*.55),armourMat);helm.position.set(0,9.65,-.08);player.add(helm);equipVisuals.push(helm)}
+ if(!hero&&equippedId('Chest Armour')){let chest=new THREE.Mesh(new THREE.BoxGeometry(3.8,4.5,2.5),armourMat);chest.position.set(0,5.3,.03);player.add(chest);equipVisuals.push(chest)}
 }
 function useItem(id){
  const it=ITEM_DB[id];if(!it||qty(id)<=0)return;
- if(it.heal){if(playerHP>=maxHP+equipmentStats().hp){toast('HEALTH IS ALREADY FULL');return}playerHP=Math.min(maxHP+equipmentStats().hp,playerHP+it.heal)}
+ if(it.heal){if(!rpg.heal(it.heal)){toast('HEALTH IS ALREADY FULL');return}}
  else if(it.mana){inv.mana=Math.min(inv.maxMana,inv.mana+it.mana)}
  else if(it.stamina){inv.stamina=Math.min(inv.maxStamina,inv.stamina+it.stamina)}
  else if(it.buff){inv.buffs[it.buff]=30}
@@ -192,7 +247,7 @@ function renderInventory(){
  if(it.heal||it.mana||it.stamina||it.buff){let b=document.createElement('button');b.textContent='USE';b.onclick=()=>useItem(id);actions.appendChild(b)}
  if(it.cat!=='Quest Items'&&it.slot!=='Main Weapon'&&id!=='coins'){let b=document.createElement('button');b.className='subtle';b.textContent='DISCARD 1';b.onclick=()=>{removeItem(id,1);invSave();renderInventory()};actions.appendChild(b)}
  const equip=$('equipSlots');equip.innerHTML='';for(const slot of EQUIP_SLOTS){const row=document.createElement('div');row.className='equipRow';const current=equippedId(slot),name=current?ITEM_DB[current]?.name||current:'Empty';row.innerHTML='<span></span><b></b>';row.children[0].textContent=slot;row.children[1].textContent=name;equip.appendChild(row)}
- const st=equipmentStats();$('statAttack').textContent=35+st.damage;$('statDefence').textContent=st.defence;$('statMaxHp').textContent=maxHP+st.hp;$('statCrit').textContent=st.crit+'%';$('statSpeed').textContent=getMoveSpeed();$('statLevel').textContent=level;$('statWeapon').textContent=st.weapon.name;
+ const st=equipmentStats();const rs=rpg?rpg.stats():{attack:5,defence:2,maxHP:100};$('statAttack').textContent=rs.attack;$('statDefence').textContent=rs.defence;$('statMaxHp').textContent=rs.maxHP;$('statCrit').textContent=st.crit+'%';$('statSpeed').textContent=getMoveSpeed();$('statLevel').textContent=rpg?rpg.state.level:1;$('statWeapon').textContent=st.weapon.name;
 }
 function toggleInventory(force){invOpen=typeof force==='boolean'?force:!invOpen;$('inventoryPanel').classList.toggle('open',invOpen);$('inventoryPanel').setAttribute('aria-hidden',String(!invOpen));if(invOpen){renderInventory();$('mapModal').style.display='none'}}
 function spawnLoot(x,z,id,n=1,unique=false){
@@ -238,7 +293,26 @@ function addInventoryUI(){
  wrap.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{invCategory=b.dataset.cat;wrap.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('active',x===b));renderInventory()});
  wrap.querySelector('[data-cat="All"]').classList.add('active');
 }
-invLoad();addInventoryUI();applyEquipmentVisuals();renderInventory();
+const bag={qty,add:(id,n)=>addItem(id,n),remove:removeItem,gear:equipmentStats,save:invSave,weaponName:()=>equipmentStats().weapon.name,
+ startKit(){try{const old=localStorage.getItem(INV_KEY);if(old)localStorage.setItem(INV_KEY+'_backup',old)}catch(e){}
+  inv.items={};inv.unique=[];inv.coins=0;for(const k of EQUIP_SLOTS)inv.equipped[k]=null;inv.equipped['Main Weapon']='basic_dagger';invSave()}};
+function quickEquip(ids){if(!running||rpg.busy)return;const id=ids.find(i=>qty(i)>0);if(id&&equippedId('Main Weapon')!==ids[0])equipItem(id)}
+function drinkPotion(){if(!running||rpg.busy)return;const id=['basic_potion','small_potion','greater_potion'].find(i=>qty(i)>0);if(id)useItem(id);else toast('NO HEALING POTIONS')}
+let rpg=null;
+invLoad();addInventoryUI();
+rpg=createRPG({scene,world,camera,player,heightAt,blocked,houses,bag,toast,storage:localStorage,setRunning:v=>running=v,isRunning:()=>running,releaseKeys:()=>{for(const k in keys)keys[k]=false}});
+try{hero=await loadHero(player);for(const o of [torso,headP,hood,armL,armR,legL,legR,blade,bladeHandle,player.children[1]])o.visible=false}catch(err){console.warn('Character file could not load; using the simple figure.',err)}
+applyEquipmentVisuals();renderInventory();
+$('rpgUse').onclick=()=>drinkPotion();$('rpgAct').onclick=()=>{if(running&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30&&rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else rpg.interact()}};$('rpgMap').onclick=()=>{$('mapModal').style.display='grid';drawMap($('worldmap'),true)};
+$('newGame').onclick=()=>{if(confirm('Level 1 ki saari progress mit jayegi. New game shuru karein?')){removeEventListener('pagehide',rpg.save);rpg.reset();location.reload()}};
+const actNow=()=>$('rpgAct').onclick();
+remote=createRemote({
+ press(c){if(!running)return;if(c==='atk')doAttack();else if(c==='act')actNow();else if(c==='potion')drinkPotion();else if(c==='bag')toggleInventory(true);else if(c==='map')$('rpgMap').onclick()},
+ back(){if($('pairBox').classList.contains('open'))$('pairBox').classList.remove('open');else if(invOpen)toggleInventory(false);else if($('mapModal').style.display==='grid')$('mapModal').style.display='none';else if(rpg.busy)rpg.close();else if($('levelComplete').style.display==='grid')$('replayLevel').onclick()},
+ hold(k,on){keys[k]=on},
+ look(dx,dy){if(!running||rpg.busy||invOpen)return;cameraYaw-=dx*.008;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.15,.85)}
+});
+requestAnimationFrame(loop);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'&&!e.repeat){e.preventDefault();toggleInventory()}if(e.key==='Escape'&&invOpen)toggleInventory(false)});
 
 </script></body></html>
