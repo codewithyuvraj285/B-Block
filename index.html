@@ -24,7 +24,7 @@
 #pairOpen{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;background:#20173a;color:#fff;border:1px solid #a78bfa;border-radius:8px;padding:8px 14px;font-weight:700}
 #pairBox{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:#05030be6}#pairBox.open{display:grid}
 .pairCard{text-align:center;max-width:460px;max-height:96dvh;overflow:auto;background:#0d1020;border:1px solid #ffd166;border-radius:14px;padding:14px 22px;font-size:13px}
-#pairQR svg{width:min(260px,42dvh);height:auto;border-radius:8px}#pairURL{color:#aab1c4;word-break:break-all}
+#pairQR img,#pairQR canvas{width:min(260px,42dvh)!important;height:auto!important;margin:auto;background:#fff;padding:10px;border-radius:8px}#pairURL{color:#aab1c4;word-break:break-all}
 .pairCard button{background:#3b2a63;color:#fff;border:1px solid #a78bfa;border-radius:8px;padding:8px 14px;font-weight:700}
 .remoteFocus{outline:4px solid #ffd166!important;outline-offset:2px}
 @media(min-width:1600px){#hud .panel,#rpgPrompt,#toast,.rpgCard{zoom:1.35}}
@@ -52,7 +52,7 @@
 <div id="help" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);pointer-events:none">WASD MOVE · MOUSE LOOK · SPACE ATTACK · SHIFT DASH · E INTERACT · Q POTION · 1/2 WEAPON · I BAG · M MAP</div>
 <div id="toast"></div>
 <button id="pairOpen">📱 Remote</button>
-<div id="pairBox"><div class="pairCard"><h3>PHONE KO REMOTE BANAYEIN</h3><div id="pairQR"></div><p id="pairStatus">Phone ka intezaar…</p><p>Phone aur laptop same Wi-Fi par hon, phir camera se QR scan karein.</p><small id="pairURL"></small><p><button id="fullBtn">FULL SCREEN</button> <button id="pairClose">CLOSE</button></p></div></div>
+<div id="pairBox"><div class="pairCard"><h3>PHONE KO REMOTE BANAYEIN</h3><div id="pairQR"></div><p id="pairStatus">Phone ka intezaar…</p><p>Phone ke camera se QR scan karein. Bas itna hi.</p><small id="pairURL"></small><p><button id="fullBtn">FULL SCREEN</button> <button id="pairClose">CLOSE</button></p></div></div>
 <div id="rpgHurt"></div><div id="rpgPrompt"></div>
 <div id="rpgTouch"><button id="rpgAct">ACT</button><button id="rpgUse">POTION</button><button id="rpgMap">MAP</button></div>
 <div id="rpgModal"><div class="rpgCard"><h3 id="rpgTitle"></h3><p id="rpgText"></p><div id="rpgRows"></div><div id="rpgButtons"></div></div></div>
@@ -74,6 +74,9 @@
 </script>
 <div id="start"><div class="card"><div class="small">AN ORIGINAL DARK FANTASY ACTION RPG</div><h1>SHADOW REBIRTH</h1><p style="color:#cbd5e1;line-height:1.6">Continue Aryan's journey in a connected 3D wilderness. Explore the abandoned frontier, cursed forest, river valley, ancient ruins and mountain paths.</p><p class="small">WASD / arrows move · mouse rotates camera · Space attacks · Shift dashes · M opens map</p><button id="play">ENTER THE WORLD</button><p class="small">E interact · Q potion · I inventory</p><p><button id="newGame" style="background:#20263a">NEW GAME</button> <button style="background:#20263a" onclick="document.getElementById('pairOpen').click()">📱 CONNECT PHONE</button></p><p class="small"><a href="chapters.html" style="color:#c4a6ff">CHAPTER SELECT</a></p></div></div>
 <div id="mapModal"><div class="mapbox"><h2>WORLD OF SHADOW REBIRTH</h2><canvas id="worldmap" width="900" height="720"></canvas><p>Village · Cursed Forest · River Valley · Ancient Ruins · Mountain Region · Broken Statue Valley</p><button id="closeMap">CLOSE MAP</button></div></div>
+<script src="rpg/peerconfig.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="apexPeerFallback()"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { createWorld, heightAt, blocked, houses } from './level1-world.js';

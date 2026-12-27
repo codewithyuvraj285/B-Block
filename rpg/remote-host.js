@@ -51,23 +51,51 @@ export function createRemote(api) {
   $('pairOpen').onclick = () => $('pairBox').classList.toggle('open');
   $('pairClose').onclick = () => $('pairBox').classList.remove('open');
   $('fullBtn').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-  let room = localStorage.getItem('shadowRebirthRoom');
-  if (!/^[a-z0-9]{12}$/.test(room || '')) { room = [...crypto.getRandomValues(new Uint8Array(12))].map(v => (v % 36).toString(36)).join(''); localStorage.setItem('shadowRebirthRoom', room); }
-  async function pair() {
-    try {
-      const res = await fetch('/pair?room=' + room); if (!res.ok) throw 0;
-      const info = await res.json();
-      if (!info.svg) { $('pairStatus').textContent = 'Laptop Wi-Fi se juda nahi hai.'; return; }
-      $('pairQR').innerHTML = info.svg; $('pairURL').textContent = info.urls.join('  ·  ');
-    } catch { $('pairStatus').textContent = 'Remote ke liye game ko start-game.bat (server.js) se chalayein.'; return; }
-    const connect = () => {
-      const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=host&room=${room}`);
-      ws.onmessage = e => { try { message(JSON.parse(e.data)); } catch (err) { console.warn('remote message', err); } };
-      ws.onclose = () => { release(); setTimeout(connect, 1500); };
-    };
-    connect();
+  // Same model as APEX: the QR opens remote.html and PeerJS links phone and game directly (WebRTC).
+  const PAGES = 'https://codewithyuvraj285.github.io/B-Block/';
+  const newRoom = () => [...crypto.getRandomValues(new Uint8Array(12))].map(v => (v % 36).toString(36)).join('');
+  let room = '';
+  try { room = localStorage.getItem('shadowRebirthRoom') || ''; } catch {}
+  if (!/^[a-z0-9]{12}$/.test(room)) room = newRoom();
+  const save = () => { try { localStorage.setItem('shadowRebirthRoom', room); } catch {} };
+  let peer = null, conn = null, device = null, heard = 0;
+
+  function showQR() {
+    // a phone cannot open the laptop's localhost, so local runs point it at the hosted remote page
+    const local = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+    const url = new URL('remote.html?room=' + room, local ? PAGES : location.href).href;
+    $('pairURL').textContent = url;
+    $('pairQR').innerHTML = '';
+    if (window.QRCode) new window.QRCode($('pairQR'), { text: url, width: 220, height: 220, correctLevel: window.QRCode.CorrectLevel.M });
+    else $('pairStatus').textContent = 'QR load nahi hua. Neeche wala link phone par kholiye.';
   }
-  pair();
+  function accept(link) {
+    const id = link.metadata?.id || link.peer;
+    // a second phone cannot take over while the first one is still talking
+    if (conn?.open && device !== id && performance.now() - heard < 3000) {
+      link.on('open', () => { link.send({ t: 'busy' }); setTimeout(() => link.close(), 300); });
+      return;
+    }
+    const old = conn; conn = link; device = id; heard = performance.now();
+    if (old && old !== link) old.close();
+    link.on('open', () => { if (link === conn) message({ t: 'peer', on: true }); });
+    link.on('data', m => { if (link !== conn || !m) return; heard = performance.now(); message(m); });
+    link.on('close', () => { if (link === conn) { conn = null; message({ t: 'peer', on: false }); } });
+  }
+  function host() {
+    if (!window.Peer) { $('pairStatus').textContent = 'Internet check karke page refresh karein.'; setTimeout(host, 2000); return; }
+    const me = peer = new window.Peer('shadow-rebirth-' + room, window.APEX_PEER);
+    me.on('open', () => { save(); showQR(); if (!conn) $('pairStatus').textContent = 'Phone ka intezaar…'; });
+    me.on('connection', accept);
+    me.on('disconnected', () => setTimeout(() => { if (!me.destroyed && me.disconnected) me.reconnect(); }, 2000));
+    me.on('error', err => {
+      if (err.type === 'unavailable-id') { me.destroy(); room = newRoom(); host(); return; } // game open in two tabs
+      $('pairStatus').textContent = 'Connection problem, dobara koshish ho rahi hai…';
+      if (me.destroyed) setTimeout(host, 3000);
+    });
+  }
+  host();
+  addEventListener('pagehide', () => peer?.destroy());
   return {
     // null when the phone stick is idle, so the keyboard keeps working
     stick() {

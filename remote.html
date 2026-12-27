@@ -22,16 +22,38 @@ button.down{background:#7c4fd6}
 <button class="top" data-c="back">BACK</button><button class="top" data-c="map">MAP</button><button class="top" data-c="bag">BAG</button>
 <button data-c="potion">POTION</button><button data-c="act">ACT / OK</button><button data-hold="shift">DASH</button><button data-c="atk">ATTACK</button>
 <div id="turn">📱↻<br>Phone ko landscape mein ghumayein</div>
+<script src="rpg/peerconfig.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="apexPeerFallback()"></script>
 <script>
 const $ = id => document.getElementById(id), room = new URLSearchParams(location.search).get('room') || '';
-let ws, stick = { x: 0, y: 0 }, padId = null, lookId = null, origin, last;
-const send = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
-function connect() {
-  ws = new WebSocket(`ws://${location.host}/ws?role=remote&room=${encodeURIComponent(room)}`);
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'peer') { $('status').textContent = m.on ? '● Game se connected' : 'Laptop par game khuli rakhein…'; $('status').className = m.on ? 'ok' : ''; } };
-  ws.onclose = () => { $('status').textContent = 'Connection toot gaya, dobara jod raha hai…'; $('status').className = ''; setTimeout(connect, 1500); };
+let peer = null, conn = null, retry = null, blocked = false, stick = { x: 0, y: 0 }, padId = null, lookId = null, origin, last, audio = null;
+let device = Math.random().toString(36).slice(2);
+try { device = localStorage.getItem('shadowRebirthDevice') || device; localStorage.setItem('shadowRebirthDevice', device); } catch {}
+const send = m => { if (conn?.open) conn.send(m); };
+const status = (text, ok) => { $('status').textContent = text; $('status').className = ok ? 'ok' : ''; };
+function click() {
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  audio ||= new C(); if (audio.state === 'suspended') audio.resume();
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = 'square'; o.frequency.value = 520; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .04);
+  o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .05);
 }
-if (room) connect(); else $('status').textContent = 'Game screen ka QR code scan karein.';
+function reconnect() { clearTimeout(retry); if (blocked) return; status('Dobara jod raha hai\u2026 Laptop par game khuli rakhein'); retry = setTimeout(connect, 2000); }
+function connect() {
+  clearTimeout(retry);
+  if (!window.Peer) { retry = setTimeout(connect, 1000); return; }
+  peer?.destroy();
+  const me = peer = new window.Peer(undefined, window.APEX_PEER);
+  retry = setTimeout(() => { if (me === peer && !conn?.open) connect(); }, 12000);
+  me.on('open', () => {
+    const link = conn = me.connect('shadow-rebirth-' + room, { reliable: true, serialization: 'json', metadata: { id: device } });
+    link.on('open', () => { clearTimeout(retry); status('\u25cf Game se connected', true); navigator.vibrate?.(40); });
+    link.on('data', m => { if (m?.t === 'busy') { blocked = true; clearTimeout(retry); status('Dusra phone connected hai. Page refresh karein.'); } });
+    link.on('close', () => { if (me === peer) reconnect(); });
+  });
+  me.on('error', () => { if (me === peer) reconnect(); });
+}
+if (room) connect(); else status('Game screen ka QR code scan karein.');
 function place(x, y) { $('knob').style.left = x + 'px'; $('knob').style.top = y + 'px'; }
 function release() { padId = lookId = null; stick = { x: 0, y: 0 }; $('knob').style.cssText = $('base').style.cssText = ''; send({ t: 'release' }); document.querySelectorAll('button.down').forEach(b => b.classList.remove('down')); }
 $('pad').onpointerdown = e => { if (padId !== null) return; padId = e.pointerId; $('pad').setPointerCapture(padId); origin = { x: e.clientX, y: e.clientY }; $('base').style.left = e.clientX + 'px'; $('base').style.top = e.clientY + 'px'; place(e.clientX, e.clientY); };
@@ -41,9 +63,13 @@ $('look').onpointerdown = e => { lookId = e.pointerId; $('look').setPointerCaptu
 $('look').onpointermove = e => { if (e.pointerId !== lookId) return; send({ t: 'look', x: e.clientX - last.x, y: e.clientY - last.y }); last = { x: e.clientX, y: e.clientY }; };
 $('look').onpointerup = $('look').onpointercancel = () => lookId = null;
 document.querySelectorAll('button').forEach(b => {
-  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); navigator.vibrate?.(15); send(b.dataset.hold ? { t: 'hold', k: b.dataset.hold, on: true } : { t: 'press', c: b.dataset.c }); };
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); navigator.vibrate?.(15); click(); send(b.dataset.hold ? { t: 'hold', k: b.dataset.hold, on: true } : { t: 'press', c: b.dataset.c }); };
   b.onpointerup = b.onpointercancel = () => { b.classList.remove('down'); if (b.dataset.hold) send({ t: 'hold', k: b.dataset.hold, on: false }); };
 });
+setInterval(() => send({ t: 'ping' }), 1000);
+document.addEventListener('pointerdown', () => document.documentElement.requestFullscreen?.()?.then(() => screen.orientation?.lock?.('landscape')).catch(() => {}), { once: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room && !conn?.open) connect(); });
+addEventListener('pagehide', () => peer?.destroy());
 // heartbeat: the game stops the character if these stop arriving
 setInterval(() => { if (padId !== null) send({ t: 'stick', ...stick }); if (document.querySelector('[data-hold].down')) send({ t: 'hold', k: 'shift', on: true }); }, 150);
 document.addEventListener('visibilitychange', () => document.hidden && release());
