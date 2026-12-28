@@ -82,10 +82,13 @@ import * as THREE from 'three';
 import { createWorld, heightAt, blocked, houses } from './level1-world.js';
 import { createRPG } from './rpg/game.js';
 import { loadHero } from './rpg/hero.js';
+import { createFX } from './rpg/polish.js';
+const LOWMEM=(navigator.deviceMemory||8)<=4||matchMedia('(pointer:coarse)').matches,MAXDPR=LOWMEM?1:1.5;let fx,frameNo=0,jumpT=0,walkMode=false;const JUMP=.9;
+function doJump(){if(running&&!rpg.busy&&!invOpen&&jumpT<=0){jumpT=JUMP;fx?.sfx('jump')}}
 import { createRemote } from './rpg/remote-host.js';
 const $=id=>document.getElementById(id),scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1800);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:!LOWMEM,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,MAXDPR));renderer.shadowMap.enabled=true;renderer.shadowMap.type=(LOWMEM?THREE.PCFShadowMap:THREE.PCFSoftShadowMap);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
 const WORLD=2000, HALF=WORLD/2;let running=false,keys={},last=0,kills=0,gateOpen=false,levelCompleted=false,toastTimer;let cameraYaw=0,cameraPitch=.32,weapon=1;
 const mat=(c,rough=1,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
 function addMesh(g,m,x,y,z,par){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;par.add(o);return o}
@@ -110,22 +113,23 @@ function spawnEnemy(x,z,type='goblin'){if(!MONSTERS)return;let g=new THREE.Group
 function toast(t){let el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2100)}
 function movePlayer(dx,dz){let nx=THREE.MathUtils.clamp(player.position.x+dx,-HALF+8,HALF-8),nz=THREE.MathUtils.clamp(player.position.z+dz,-HALF+8,HALF-8);if(blocked(nx,nz)){if(!blocked(nx,player.position.z))nz=player.position.z;else if(!blocked(player.position.x,nz))nx=player.position.x;else return}player.position.x=nx;player.position.z=nz;player.position.y=heightAt(nx,nz)}
 let hero=null,moving=false,dashing=0,remote=null;
-function doAttack(){if(!running||attackCd>0||rpg.busy||invOpen)return;const w=equipmentStats().weapon;attackCd=.45/(w.speed||1);attackAnim=.45;rpg.attack(face,w.range||14)}
+function doAttack(){if(!running||attackCd>0||rpg.busy||invOpen)return;const w=equipmentStats().weapon;attackCd=.45/(w.speed||1);attackAnim=.45;fx?.sfx('swing');if(rpg.attack(face,w.range||14))fx?.sfx('hit')}
 function update(dt){
  const play=running&&!rpg.busy&&!invOpen;
  attackCd=Math.max(0,attackCd-dt);dashCd=Math.max(0,dashCd-dt);attackAnim=Math.max(0,attackAnim-dt);dashing=Math.max(0,dashing-dt);
  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ix,iz);
  const pad=remote?.stick();
  if(pad){const sy=Math.sin(cameraYaw),cy_=Math.cos(cameraYaw);ix=sy*pad.y-cy_*pad.x;iz=cy_*pad.y+sy*pad.x;l=Math.hypot(ix,iz)}
- moving=play&&l>0;
+ moving=play&&l>0;jumpT=Math.max(0,jumpT-dt);const walking=walkMode||(!!pad&&l<.65);
  if(moving){ix/=l;iz/=l;face=Math.atan2(ix,iz);
   if(keys.shift&&dashCd<=0&&rpg.useStamina(25)){dashCd=.8;dashing=.18}
-  const sp=dashing>0?120:getMoveSpeed();movePlayer(ix*sp*dt,iz*sp*dt);
+  const sp=dashing>0?120:getMoveSpeed()*(walking?.45:1);movePlayer(ix*sp*dt,iz*sp*dt);
   legL.rotation.x=Math.sin(performance.now()*.012)*.5;legR.rotation.x=-legL.rotation.x}
- player.rotation.y=face;
+ player.rotation.y+=Math.atan2(Math.sin(face-player.rotation.y),Math.cos(face-player.rotation.y))*Math.min(1,dt*14);
  if(hero){ // the v67 character's own animations
-  if(attackAnim>0)hero.update(dt,'sword',1.0+(1-attackAnim/.45)*.6);else hero.update(dt,dashing>0?'run':moving?'walk':'idle')}
+  if(attackAnim>0)hero.update(dt,'sword',1.0+(1-attackAnim/.45)*.6);else if(jumpT>0)hero.update(dt,'jump',(1-jumpT/JUMP)*1.9);else hero.update(dt,dashing>0?'run':moving?(walking?'walk':'run'):'idle')}
  let cx=player.position.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*34,cz=player.position.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*34,cy=player.position.y+13+Math.sin(cameraPitch)*34;camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+6,player.position.z);
+ fx?.frame(dt,moving);
  if(!running)return;
  portal.rotation.y+=dt*.5;ring.rotation.z+=dt*.8;
  if(play){rpg.update(dt,{moving,dashing:dashing>0});collectLoot(dt);for(const k in inv.buffs)inv.buffs[k]=Math.max(0,inv.buffs[k]-dt)}
@@ -133,12 +137,12 @@ function update(dt){
 }
 function drawMap(canvas,full=false){let c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);let X=x=>(x+HALF)/WORLD*w,Z=z=>(z+HALF)/WORLD*h;c.drawImage(world.reliefMap,0,0,w,h);c.fillStyle='#d6a4ff';c.beginPath();c.arc(X(440),Z(515),full?12:5,0,7);c.fill();rpg.drawMarkers(c,X,Z,full);for(const e of enemies)if(!e.dead){c.fillStyle='#ff6a62';c.fillRect(X(e.x)-3,Z(e.z)-3,6,6)}c.fillStyle='#fff';c.beginPath();c.arc(X(player.position.x),Z(player.position.z),full?8:5,0,7);c.fill();c.strokeStyle='#fff';c.beginPath();c.moveTo(X(player.position.x),Z(player.position.z));c.lineTo(X(player.position.x)+Math.sin(face)*18,Z(player.position.z)+Math.cos(face)*18);c.stroke();if(full){c.fillStyle='#fff';c.font='18px sans-serif';[['FRONTIER VILLAGE',-570,170],['CURSED FOREST',-520,-410],['RIVER VALLEY',100,40],['MIRROR LAKE',-550,420],['ANCIENT RUINS',380,440],['MOUNTAINS',650,-520],['BROKEN STATUE',-730,740]].forEach(([t,x,z])=>c.fillText(t,X(x)+8,Z(z)-10))}}
 let perfWindow=0,perfFrames=0,renderScale=1;
-function loop(t){let dt=Math.min((t-last)/1000||0,.035);last=t;update(dt);drawMap($('minimap'));world.render(player.position);if(!loaded){loaded=true;window.gameLoad(100,'Ho gaya')}perfWindow+=dt;perfFrames++;if(perfWindow>=2){let fps=perfFrames/perfWindow;perfWindow=0;perfFrames=0;if(fps<34&&renderScale>.72){renderScale=Math.max(.72,renderScale-.08);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}else if(fps>53&&renderScale<1){renderScale=Math.min(1,renderScale+.04);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,1.5))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}}requestAnimationFrame(loop)}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
-addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(k===' '){e.preventDefault();doAttack()}if(k==='m'){$('mapModal').style.display=$('mapModal').style.display==='grid'?'none':'grid';drawMap($('worldmap'),true)}if(k==='escape')rpg.close();if(k==='e'&&!e.repeat&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30){if(rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else toast('THE PORTAL IS DORMANT — REACH LEVEL 2 AT THE GUILD')}else rpg.interact()}if(k==='q'&&!e.repeat)drinkPotion();if(k==='1')quickEquip(['iron_dagger','basic_dagger']);if(k==='2')quickEquip(['iron_sword'])});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function loop(t){let dt=Math.min((t-last)/1000||0,.035);last=t;if(fx?.paused){requestAnimationFrame(loop);return}update(dt);if(frameNo++%8===0)drawMap($('minimap'));world.render(player.position);if(!loaded){loaded=true;window.gameLoad(100,'Ho gaya')}perfWindow+=dt;perfFrames++;if(perfWindow>=2){let fps=perfFrames/perfWindow;perfWindow=0;perfFrames=0;if(fps<34&&renderScale>.6){renderScale=Math.max(.6,renderScale-.08);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,MAXDPR))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}else if(fps>53&&renderScale<1){renderScale=Math.min(1,renderScale+.04);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,MAXDPR))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}}requestAnimationFrame(loop)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,MAXDPR))});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(!e.repeat){if(k==='j')doJump();if(k==='c')walkMode=!walkMode}if(k===' '){e.preventDefault();doAttack()}if(k==='m'){$('mapModal').style.display=$('mapModal').style.display==='grid'?'none':'grid';drawMap($('worldmap'),true)}if(k==='escape')rpg.close();if(k==='e'&&!e.repeat&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30){if(rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else toast('THE PORTAL IS DORMANT — REACH LEVEL 2 AT THE GUILD')}else rpg.interact()}if(k==='q'&&!e.repeat)drinkPotion();if(k==='1')quickEquip(['iron_dagger','basic_dagger']);if(k==='2')quickEquip(['iron_sword'])});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let dragging=false,px=0,py=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;if(e.button===0&&e.detail>0&&running&&innerWidth>720)doAttack()});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging||innerWidth<=720)return;cameraYaw-=(e.clientX-px)*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-py)*.003,-.15,.85);px=e.clientX;py=e.clientY});
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k===' ')doAttack()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-$('play').onclick=()=>{$('start').style.display='none';$('inventoryButton').style.display='block';running=true;rpg.start()};$('closeMap').onclick=()=>$('mapModal').style.display='none';$('nextLevel').onclick=()=>location.href='levels/level-2.html';$('replayLevel').onclick=()=>{$('levelComplete').style.display='none';running=true};
+$('play').onclick=()=>{$('start').style.display='none';$('inventoryButton').style.display='block';fx?fx.intro(()=>rpg.start()):(running=true,rpg.start())};$('closeMap').onclick=()=>$('mapModal').style.display='none';$('nextLevel').onclick=()=>location.href='levels/level-2.html';$('replayLevel').onclick=()=>{$('levelComplete').style.display='none';running=true};
 
 // ================= PHASE 08: INVENTORY / EQUIPMENT / LOOT =================
 const INV_KEY='shadowRebirthInventory_v1';
@@ -200,7 +204,7 @@ function equipmentStats(){
 }
 function getCombatDamage(){const st=equipmentStats(),w=st.weapon;let base=(35+st.damage)*(inv.buffs.strength>0?1.25:1);let crit=Math.random()<Math.min(.75,st.crit)/100;return Math.round(base*(crit?1.8:1)*(w.speed||1))}
 function getMoveSpeed(){return Math.max(25,42+equipmentStats().speed)}
-function takePlayerDamage(amount){const def=equipmentStats().defence;let dealt=Math.max(1,Math.round(amount*(100/(100+def))));playerHP=Math.max(0,playerHP-dealt);if(playerHP<=0){running=false;$('start').style.display='grid';$('play').textContent='RESTART WORLD';toast('ARYAN HAS FALLEN')}return dealt}
+function takePlayerDamage(amount){const def=equipmentStats().defence;let dealt=Math.max(1,Math.round(amount*(100/(100+def))));playerHP=Math.max(0,playerHP-dealt);fx?.sfx('hurt');if(playerHP<=0){running=false;$('start').style.display='grid';$('play').textContent='RESTART WORLD';toast('ARYAN HAS FALLEN')}return dealt}
 function equipItem(id){
  const it=ITEM_DB[id];if(!it||!qty(id)||!it.slot)return;
  if(it.slot==='Main Weapon'&&inv.equipped['Main Weapon']===id)return;
@@ -217,7 +221,7 @@ function applyEquipmentVisuals(){
  const h=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.4,6),mat(0x493426));h.position.y=-1.5;g.add(h);
  const b=new THREE.Mesh(new THREE.BoxGeometry(id==='ancient_greatsword'||id==='rebirth_blade'?.75:.38,.24,id==='ancient_greatsword'||id==='rebirth_blade'?7:it.len||5.2),metal);b.position.set(0,1.3,.1);b.rotation.x=.25;g.add(b);
  const guard=new THREE.Mesh(new THREE.BoxGeometry(1.3,.25,.35),metal);guard.position.y=-.15;g.add(guard);
- if(hero){const len=b.geometry.parameters?.depth||it.len||2.6;h.position.set(0,0,0);h.rotation.x=Math.PI/2;guard.position.set(0,0,.8);guard.scale.set(1,1.6,1);b.rotation.x=0;b.position.set(0,0,.8+len/2);g.scale.setScalar(1/3.8);hero.hand.add(g)}else{g.position.set(3.3,5.2,2.1);g.rotation.x=.3;player.add(g)}equipVisuals.push(g);
+ if(hero){const len=b.geometry.parameters?.depth||it.len||2.6;h.position.set(0,0,0);h.rotation.x=Math.PI/2;guard.position.set(0,0,.8);guard.scale.set(1,1.6,1);b.rotation.x=0;b.position.set(0,0,.8+len/2);g.scale.setScalar(1/3.8);const d=/dagger/.test(id)&&fx?.dagger();if(d){g.clear();g.scale.setScalar(1);g.add(d)}hero.hand.add(g)}else{g.position.set(3.3,5.2,2.1);g.rotation.x=.3;player.add(g)}equipVisuals.push(g);
  // Basic armour silhouettes are deliberately subtle and do not replace Aryan's rig.
  const armourMat=new THREE.MeshStandardMaterial({color:0x596070,metalness:.55,roughness:.48});
  if(!hero&&equippedId('Helmet')){let helm=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8,0,Math.PI*2,0,Math.PI*.55),armourMat);helm.position.set(0,9.65,-.08);player.add(helm);equipVisuals.push(helm)}
@@ -300,17 +304,18 @@ const bag={qty,add:(id,n)=>addItem(id,n),remove:removeItem,gear:equipmentStats,s
  startKit(){try{const old=localStorage.getItem(INV_KEY);if(old)localStorage.setItem(INV_KEY+'_backup',old)}catch(e){}
   inv.items={};inv.unique=[];inv.coins=0;for(const k of EQUIP_SLOTS)inv.equipped[k]=null;inv.equipped['Main Weapon']='basic_dagger';invSave()}};
 function quickEquip(ids){if(!running||rpg.busy)return;const id=ids.find(i=>qty(i)>0);if(id&&equippedId('Main Weapon')!==ids[0])equipItem(id)}
-function drinkPotion(){if(!running||rpg.busy)return;const id=['basic_potion','small_potion','greater_potion'].find(i=>qty(i)>0);if(id)useItem(id);else toast('NO HEALING POTIONS')}
+function drinkPotion(){fx?.sfx('potion');if(!running||rpg.busy)return;const id=['basic_potion','small_potion','greater_potion'].find(i=>qty(i)>0);if(id)useItem(id);else toast('NO HEALING POTIONS')}
 let rpg=null;
 invLoad();addInventoryUI();
 rpg=createRPG({scene,world,camera,player,heightAt,blocked,houses,bag,toast,storage:localStorage,setRunning:v=>running=v,isRunning:()=>running,releaseKeys:()=>{for(const k in keys)keys[k]=false}});
 try{hero=await loadHero(player);for(const o of [torso,headP,hood,armL,armR,legL,legR,blade,bladeHandle,player.children[1]])o.visible=false}catch(err){console.warn('Character file could not load; using the simple figure.',err)}
+fx=await createFX({scene,getState:()=>rpg.state,camera,player,hero,isRunning:()=>running,setRunning:v=>running=v,releaseKeys:()=>{for(const k in keys)keys[k]=false},getFace:()=>face});
 applyEquipmentVisuals();renderInventory();
 $('rpgUse').onclick=()=>drinkPotion();$('rpgAct').onclick=()=>{if(running&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30&&rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else rpg.interact()}};$('rpgMap').onclick=()=>{$('mapModal').style.display='grid';drawMap($('worldmap'),true)};
 $('newGame').onclick=()=>{if(confirm('Level 1 ki saari progress mit jayegi. New game shuru karein?')){removeEventListener('pagehide',rpg.save);rpg.reset();location.reload()}};
 const actNow=()=>$('rpgAct').onclick();
 remote=createRemote({
- press(c){if(!running)return;if(c==='atk')doAttack();else if(c==='act')actNow();else if(c==='potion')drinkPotion();else if(c==='bag')toggleInventory(true);else if(c==='map')$('rpgMap').onclick()},
+ press(c){if(!running)return;if(c==='atk')doAttack();else if(c==='jump')doJump();else if(c==='walk')walkMode=!walkMode;else if(c==='act')actNow();else if(c==='potion')drinkPotion();else if(c==='bag')toggleInventory(true);else if(c==='map')$('rpgMap').onclick()},
  back(){if($('pairBox').classList.contains('open'))$('pairBox').classList.remove('open');else if(invOpen)toggleInventory(false);else if($('mapModal').style.display==='grid')$('mapModal').style.display='none';else if(rpg.busy)rpg.close();else if($('levelComplete').style.display==='grid')$('replayLevel').onclick()},
  hold(k,on){keys[k]=on},
  look(dx,dy){if(!running||rpg.busy||invOpen)return;cameraYaw-=dx*.008;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.15,.85)}

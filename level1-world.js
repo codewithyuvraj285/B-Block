@@ -691,7 +691,7 @@ export async function createWorld(renderer, scene, camera) {
 
   scene.add(new THREE.HemisphereLight(0xb6c4f2, 0x72583c, 1.85));
   const sun = new THREE.DirectionalLight(0xffb366, 3.9);
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(2048);
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(LOW ? 1024 : 2048);
   const sc = sun.shadow.camera; sc.left = sc.bottom = LOW ? -130 : -170; sc.right = sc.top = LOW ? 130 : 170; sc.near = 50; sc.far = 1400;
   sun.shadow.bias = -.0004; sun.shadow.normalBias = 1.2; sun.shadow.radius = 4;
   scene.add(sun, sun.target);

@@ -29,6 +29,8 @@ export async function loadHero(parent, scale = 3.8) {
   parent.add(mesh);
 
   const rig = createRig(), local = new THREE.Matrix4();
+  const last = new Float32Array(bones.length * 16), from = new Float32Array(bones.length * 16);
+  let prev = '', mix = 1;
   // a socket that follows the right hand, for weapons
   const hand = new THREE.Group(); hand.matrixAutoUpdate = false; mesh.add(hand);
   const wr = rig.B.wrR;
@@ -38,8 +40,11 @@ export async function loadHero(parent, scale = 3.8) {
     update(dt, action, elapsed) {
       rig.set(action);
       rig.step(dt, elapsed);
+      if (action !== prev) { from.set(last); mix = prev ? 0 : 1; prev = action; }
+      mix = Math.min(1, mix + dt / .18);
+      for (let i = 0; i < last.length; i++) last[i] = mix < 1 ? from[i] + (rig.palette[i] - from[i]) * mix : rig.palette[i];
       mesh.updateWorldMatrix(true, false);
-      for (let i = 0; i < bones.length; i++) { local.fromArray(rig.palette, i * 16); bones[i].matrixWorld.multiplyMatrices(mesh.matrixWorld, local); }
+      for (let i = 0; i < bones.length; i++) { local.fromArray(last, i * 16); bones[i].matrixWorld.multiplyMatrices(mesh.matrixWorld, local); }
       hand.matrix.fromArray(wr.world).multiply(local.makeTranslation(.01, -.12, .02));
       hand.matrixWorldNeedsUpdate = true;
     }
