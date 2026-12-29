@@ -1,0 +1,20 @@
+SMOOTH MOTION UPDATE
+- rpg/motion.js (naya): chaal/daud (IK pair, phisalte nahi), inertial blend, hathiyar aur unke vaar.
+- Hathiyar: dagger, dual dagger, talwar, badi talwar, hammer, teer-kamaan, staff.
+- rpg/gear.js: hammer, bow, 2 naye armour (Royal Gold, Crimson).
+- rpg/hero.js: hero.equip(id) aur hero.animate(dt, {speed, action, body}).
+- index.html (Chapter 1): naya motion juda. Testing ke liye index.html?arsenal=1 (saare hathiyar inventory me; ye save ho jaate hain).
+- levels/*.html is character ko use nahi karte, unme koi badlaav nahi.
+- Naya vaar jodna: motion.js me CLIPS me ek entry aur gear.js TYPES.combo me naam.
+
+KAPDE UPDATE (rpg/cloth.js)
+- Kapdon ke weights chikne, andar ki parat (skin, T-shirt, pant) bahar wale ke andar mold hoti hai.
+- Jacket / T-shirt ke niche ke kinare par spring physics; "Cape" verlet cloth simulation (studio me Kapde > Cape).
+
+MOTION FIX (v4)
+- wave / cheer: haath ab IK se; kohni neeche-bahar, hatheli saamne, narm shuruaat aur ant.
+- Haath upar uthne par hansli (clavicle) bhi uthti hai; jump/flip me baanhein kam akadti hain.
+- Fight Vest / Tank top: bagal se khinchna kam (cloth.js offArm).
+- Daud me kohniyan kam bahar failti hain.
+- v5: bina aasteen wale looks me kandhe/bagal ke weights naye (cloth.js fixShoulder), baanh ki jhilli aur kohni ka katav theek.
+- v6: latakti dori/sash pair ke saath; Fight Vest ke seene ka chhed band; kamar-band vest ke saath. remote.html ka naya UI (commands wahi).

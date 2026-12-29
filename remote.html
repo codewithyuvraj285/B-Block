@@ -3,36 +3,49 @@
 <title>Shadow Rebirth Remote</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+:root{--u:min(1px,calc(100vmin / 370))}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0d18;color:#eef2ff;font:700 13px system-ui,Arial;touch-action:none}
-#status{position:fixed;top:6px;left:0;right:0;text-align:center;font-size:11px;color:#ffb4b4;pointer-events:none}#status.ok{color:#8ff0a8}
-#pad{position:fixed;left:0;top:0;bottom:0;width:40%}#base,#knob{position:fixed;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
-#base{width:130px;height:130px;border:2px solid #a78bfa88;left:20%;top:62%}#knob{width:60px;height:60px;background:#6d4bb8;left:20%;top:62%}
-#look{position:fixed;left:40%;right:0;top:0;bottom:0;display:flex;justify-content:center;padding-top:34%;color:#596080;font-size:11px}
-button{position:fixed;border:1px solid #a78bfa;background:#20173a;color:#fff;border-radius:50%;font:700 13px system-ui;width:68px;height:68px}
-button.down{background:#7c4fd6}
-[data-c=atk]{right:22px;bottom:22px;width:92px;height:92px;font-size:17px;background:#5b1f33}[data-hold=shift]{right:128px;bottom:18px}
-[data-c=act]{right:28px;bottom:130px;background:#4a3b10}[data-c=potion]{right:118px;bottom:104px}
-.top{top:26px;height:40px;width:74px;border-radius:9px;font-size:11px}[data-c=bag]{right:14px}[data-c=map]{right:96px}[data-c=back]{right:178px}
-#turn{display:none;position:fixed;inset:0;z-index:9;background:#0b0d18;place-items:center;text-align:center;font-size:18px;padding:30px}
-@media(orientation:portrait){#turn{display:grid}}
-#base{width:170px;height:170px;background:#2b3040cc;border:2px solid #fff9}
-#base:before{content:"▲";position:absolute;inset:4px 0 auto;text-align:center;color:#fff8}
-#base:after{content:"▼";position:absolute;inset:auto 0 4px;text-align:center;color:#fff8}
-#base i{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 7px;color:#fff8;font-style:normal}
-#knob{width:82px;height:82px;background:radial-gradient(circle at 40% 35%,#ff6b6b,#c5151d 65%);box-shadow:0 0 0 4px #7a0c12,0 6px 14px #000a}
-button{background:#2b3040;border:2px solid #fffc;box-shadow:0 5px 12px #0009;transition:transform .08s,background .08s;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;padding:0}
-button svg{width:52%;height:52%;fill:#fff}button.down{transform:scale(.9);background:#c5151d}
-[data-c=atk]{right:20px;bottom:20px;width:100px;height:100px;background:#8f1d2c}[data-c=jump]{right:134px;bottom:16px;width:74px;height:74px}
-[data-c=walk]{right:222px;bottom:16px}[data-c=walk].on{background:#c98a10}
-[data-hold=shift]{right:126px;bottom:102px}[data-c=act]{right:32px;bottom:134px}[data-c=potion]{right:200px;bottom:100px}
-.top{box-shadow:none}
+#app{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:radial-gradient(120% 100% at 85% 100%,#2a1640,transparent 60%),radial-gradient(90% 90% at 10% 90%,#10253f,transparent 60%),#0b0d18}
+/* phone seedha pakda ho tab bhi remote khud landscape mein rehta hai */
+@media(orientation:portrait){#app{width:100vh;width:100dvh;height:100vw;left:100vw;transform-origin:0 0;transform:rotate(90deg)}}
+#status{position:absolute;top:calc(var(--u)*22);left:calc(var(--u)*78);right:calc(var(--u)*270);text-align:center;font-size:11px;color:#ffb4b4;pointer-events:none}#status.ok{color:#8ff0a8}
+#pad{position:absolute;left:0;top:0;bottom:0;width:34%}
+#look{position:absolute;left:34%;right:0;top:0;bottom:0;display:flex;justify-content:center;align-items:center;padding-right:18%;color:#59608088;font-size:11px;letter-spacing:.08em}
+#base,#knob{position:absolute;left:calc(var(--u)*118);top:62%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#base{width:calc(var(--u)*170);height:calc(var(--u)*170);background:radial-gradient(circle,#1b2036 0 45%,#2b3150cc 46% 100%);border:2px solid #8b7cf688;box-shadow:0 0 24px #6d4bd655,inset 0 0 18px #000a}
+#base b{position:absolute;color:#cfc6ff99;font-size:12px}#base b:nth-child(1){left:50%;top:6px;transform:translateX(-50%)}#base b:nth-child(2){left:50%;bottom:6px;transform:translateX(-50%)}
+#base b:nth-child(3){left:8px;top:50%;transform:translateY(-50%)}#base b:nth-child(4){right:8px;top:50%;transform:translateY(-50%)}
+#knob{width:calc(var(--u)*76);height:calc(var(--u)*76);background:radial-gradient(circle at 38% 32%,#b9a8ff,#6b46e0 55%,#38208a);border:2px solid #ffffffaa;box-shadow:0 8px 18px #000b,0 0 18px #8b5cf699}
+button{position:absolute;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:50%;width:calc(var(--u)*70);height:calc(var(--u)*70);color:#fff;font:800 10px system-ui;letter-spacing:.06em;
+ --c:#4b5578;background:radial-gradient(circle at 35% 28%,#ffffff40,transparent 45%),linear-gradient(160deg,var(--c),#141728 95%);border:2px solid #ffffff66;box-shadow:0 6px 14px #000a,0 0 14px color-mix(in srgb,var(--c) 60%,transparent);transition:transform .07s,filter .07s}
+button svg{width:44%;height:44%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}button span{pointer-events:none}
+button.down{transform:scale(.9);filter:brightness(1.6);border-color:#fff}
+[data-c=atk]{right:calc(var(--u)*22);bottom:calc(var(--u)*22);width:calc(var(--u)*106);height:calc(var(--u)*106);--c:#d92f4a;font-size:13px;border-width:3px}
+[data-c=jump]{right:calc(var(--u)*142);bottom:calc(var(--u)*18);--c:#2f7fd9}
+[data-hold=shift]{right:calc(var(--u)*128);bottom:calc(var(--u)*102);--c:#1fa58a}
+[data-c=act]{right:calc(var(--u)*42);bottom:calc(var(--u)*146);--c:#c58a14}
+[data-c=potion]{right:calc(var(--u)*226);bottom:calc(var(--u)*24);width:calc(var(--u)*62);height:calc(var(--u)*62);--c:#2f9e4a}
+[data-c=walk]{right:calc(var(--u)*212);bottom:calc(var(--u)*104);width:calc(var(--u)*62);height:calc(var(--u)*62)}[data-c=walk].on{--c:#c98a10}
+.top{top:calc(var(--u)*12);height:calc(var(--u)*38);width:calc(var(--u)*76);border-radius:12px;flex-direction:row;gap:5px;border-width:1px;box-shadow:0 3px 8px #0008}
+.top svg{width:17px;height:17px}
+[data-c=bag]{right:calc(var(--u)*14)}[data-c=map]{right:calc(var(--u)*98)}[data-c=back]{right:calc(var(--u)*182)}
+#lock{left:calc(var(--u)*14);top:calc(var(--u)*10);width:calc(var(--u)*46);height:calc(var(--u)*46);font-size:19px}#lock.on{--c:#c98a10}
 </style></head><body>
+<div id="app">
 <div id="status">Connecting…</div>
-<div id="look">Yahan swipe karke camera ghumayein</div>
-<div id="pad"></div><div id="base"><i><b>◀</b><b>▶</b></i></div><div id="knob"></div>
-<button class="top" data-c="back">BACK</button><button class="top" data-c="map">MAP</button><button class="top" data-c="bag">BAG</button>
-<button data-c="potion">POTION</button><button data-c="act">ACT / OK</button><button data-hold="shift">DASH</button><button data-c="atk"><svg viewBox="0 0 24 24"><path d="M20 2l2 2-10 12-4-4zM6 12l6 6-2 1-2-2-3 4-2-2 4-3-2-2z"/></svg>DAGGER</button><button data-c="jump"><svg viewBox="0 0 24 24"><path d="M12 2l7 8h-4v6H9v-6H5zM5 19h14v3H5z"/></svg>JUMP</button><button data-c="walk"><svg viewBox="0 0 24 24"><path d="M15 2a2 2 0 110 4 2 2 0 010-4zM9 7l5 1 3 4 4 1v2l-6-1-2-2-2 4 4 3-1 5h-2l1-4-5-3-2 4H2v-2h3l3-7-3 1v3H3V9z"/></svg><span>RUN</span></button>
-<div id="turn">📱↻<br>Phone ko landscape mein ghumayein</div>
+<div id="look" aria-label="Camera: swipe karein">⟵ CAMERA: SWIPE ⟶</div>
+<div id="pad"></div><div id="base"><b>▲</b><b>▼</b><b>◀</b><b>▶</b></div><div id="knob"></div>
+<button class="top" data-c="back"><svg viewBox="0 0 24 24"><path d="M10 6l-6 6 6 6M4 12h16"/></svg><span>BACK</span></button>
+<button class="top" data-c="map"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg><span>MAP</span></button>
+<button class="top" data-c="bag"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM8 8V6a4 4 0 018 0v2"/></svg><span>BAG</span></button>
+<button data-c="atk"><svg viewBox="0 0 24 24"><path d="M14.5 3H21v6.5L10 20.5 3.5 14zM5 16l3 3M3 21l3-3"/></svg><span>ATTACK</span></button>
+<button data-c="jump"><svg viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M5 19l7-7 7 7"/></svg><span>JUMP</span></button>
+<button data-hold="shift"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></svg><span>DASH</span></button>
+<button data-c="act"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg><span>ACT / OK</span></button>
+<button data-c="potion"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M7.5 15h9"/></svg><span>POTION</span></button>
+<button data-c="walk"><svg viewBox="0 0 24 24"><path d="M13 5a1.5 1.5 0 100-.1M7 21l3-6-1-5 4-2 3 4 3 1M13 14l2 3v4M9 10l-4 2"/></svg><span>RUN</span></button>
+<button id="lock" aria-label="Remote lock">🔓</button>
+</div>
 <script src="rpg/peerconfig.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="apexPeerFallback()"></script>
 <script>
@@ -65,20 +78,57 @@ function connect() {
   me.on('error', () => { if (me === peer) reconnect(); });
 }
 if (room) connect(); else status('Game screen ka QR code scan karein.');
+let locked = false;
+try { locked = localStorage.getItem('shadowRebirthLock') === '1'; } catch {}
+// touch ko remote ke apne (landscape) coordinates mein badlo
+const portrait = matchMedia('(orientation:portrait)');
+const pt = e => portrait.matches ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
 function place(x, y) { $('knob').style.left = x + 'px'; $('knob').style.top = y + 'px'; }
-function release() { padId = lookId = null; stick = { x: 0, y: 0 }; $('knob').style.cssText = $('base').style.cssText = ''; send({ t: 'release' }); document.querySelectorAll('button.down').forEach(b => b.classList.remove('down')); }
-$('pad').onpointerdown = e => { if (padId !== null) return; padId = e.pointerId; $('pad').setPointerCapture(padId); origin = { x: e.clientX, y: e.clientY }; $('base').style.left = e.clientX + 'px'; $('base').style.top = e.clientY + 'px'; place(e.clientX, e.clientY); };
-$('pad').onpointermove = e => { if (e.pointerId !== padId) return; let dx = e.clientX - origin.x, dy = e.clientY - origin.y; const l = Math.hypot(dx, dy), k = l > 62 ? 62 / l : 1; dx *= k; dy *= k; place(origin.x + dx, origin.y + dy); stick = { x: dx / 62, y: -dy / 62 }; send({ t: 'stick', ...stick }); };
-$('pad').onpointerup = $('pad').onpointercancel = e => { if (e.pointerId !== padId) return; padId = null; stick = { x: 0, y: 0 }; $('knob').style.cssText = $('base').style.cssText = ''; send({ t: 'stick', x: 0, y: 0 }); };
-$('look').onpointerdown = e => { lookId = e.pointerId; $('look').setPointerCapture(lookId); last = { x: e.clientX, y: e.clientY }; };
-$('look').onpointermove = e => { if (e.pointerId !== lookId) return; send({ t: 'look', x: e.clientX - last.x, y: e.clientY - last.y }); last = { x: e.clientX, y: e.clientY }; };
-$('look').onpointerup = $('look').onpointercancel = () => lookId = null;
-document.querySelectorAll('button').forEach(b => {
+const home = () => $('knob').style.cssText = $('base').style.cssText = '';
+function release() { padId = lookId = null; stick = { x: 0, y: 0 }; home(); send({ t: 'release' }); document.querySelectorAll('button.down').forEach(b => b.classList.remove('down')); }
+function move(e) {
+  const p = pt(e); let dx = p.x - origin.x, dy = p.y - origin.y; const l = Math.hypot(dx, dy), k = l > 62 ? 62 / l : 1; dx *= k; dy *= k;
+  place(origin.x + dx, origin.y + dy); stick = { x: dx / 62, y: -dy / 62 }; send({ t: 'stick', ...stick });
+}
+$('pad').onpointerdown = e => {
+  if (padId !== null) return; padId = e.pointerId; $('pad').setPointerCapture(padId);
+  if (locked) { origin = { x: $('base').offsetLeft, y: $('base').offsetTop }; move(e); return; } // lock: joystick apni jagah rehta hai
+  origin = pt(e); $('base').style.left = origin.x + 'px'; $('base').style.top = origin.y + 'px'; place(origin.x, origin.y);
+};
+$('pad').onpointermove = e => { if (e.pointerId === padId) move(e); };
+$('pad').onpointerup = $('pad').onpointercancel = e => { if (e.pointerId !== padId) return; padId = null; stick = { x: 0, y: 0 }; home(); send({ t: 'stick', x: 0, y: 0 }); };
+$('look').onpointerdown = e => { if (lookId !== null) return; lookId = e.pointerId; $('look').setPointerCapture(lookId); last = pt(e); };
+$('look').onpointermove = e => { if (e.pointerId !== lookId) return; const p = pt(e); send({ t: 'look', x: p.x - last.x, y: p.y - last.y }); last = p; };
+$('look').onpointerup = $('look').onpointercancel = e => { if (e.pointerId === lookId) lookId = null; };
+
+/* ---------- lock: screen, joystick aur page waise hi rahein ---------- */
+let wake = null, unlockTimer = null;
+function fullscreen() {
+  const go = () => screen.orientation?.lock?.('landscape').catch(() => {});
+  if (document.fullscreenElement) go(); else document.documentElement.requestFullscreen?.()?.then(go).catch(() => {});
+}
+const keepAwake = async () => { try { if (locked && !document.hidden) wake = await navigator.wakeLock?.request('screen'); else { await wake?.release(); wake = null; } } catch {} };
+function setLock(on) {
+  locked = on; $('lock').textContent = on ? '🔒' : '🔓'; $('lock').classList.toggle('on', on);
+  try { localStorage.setItem('shadowRebirthLock', on ? '1' : '0'); } catch {}
+  if (on) history.pushState({ lock: 1 }, ''); keepAwake();
+}
+// ek tap = lock, unlock karne ke liye 1 second dabaye rakhein (galti se na khule)
+$('lock').onpointerdown = e => { e.preventDefault(); if (locked) unlockTimer = setTimeout(() => { setLock(false); navigator.vibrate?.(60); }, 1000); };
+$('lock').onpointerup = () => { if (unlockTimer) { clearTimeout(unlockTimer); unlockTimer = null; } else { setLock(true); navigator.vibrate?.(30); fullscreen(); } };
+$('lock').onpointercancel = () => { clearTimeout(unlockTimer); unlockTimer = null; };
+addEventListener('popstate', () => locked && history.pushState({ lock: 1 }, ''));
+addEventListener('beforeunload', e => { if (locked) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('pointerup', () => { if (locked) { fullscreen(); if (!wake || wake.released) keepAwake(); } });
+document.addEventListener('visibilitychange', () => !document.hidden && keepAwake());
+portrait.addEventListener('change', release);
+setLock(locked);
+document.querySelectorAll('button[data-c],button[data-hold]').forEach(b => {
   b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); navigator.vibrate?.(15); click(); if (b.dataset.c === 'walk') b.querySelector('span').textContent = b.classList.toggle('on') ? 'WALK' : 'RUN'; send(b.dataset.hold ? { t: 'hold', k: b.dataset.hold, on: true } : { t: 'press', c: b.dataset.c }); };
   b.onpointerup = b.onpointercancel = () => { b.classList.remove('down'); if (b.dataset.hold) send({ t: 'hold', k: b.dataset.hold, on: false }); };
 });
 setInterval(() => send({ t: 'ping' }), 1000);
-document.addEventListener('pointerdown', () => document.documentElement.requestFullscreen?.()?.then(() => screen.orientation?.lock?.('landscape')).catch(() => {}), { once: true });
+document.addEventListener('pointerup', fullscreen, { once: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && room && !conn?.open) connect(); });
 addEventListener('pagehide', () => peer?.destroy());
 // heartbeat: the game stops the character if these stop arriving

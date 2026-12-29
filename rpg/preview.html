@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hero preview</title>
+<style>html,body{margin:0;height:100%;background:#2b3040}canvas{width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;left:6px;right:6px;bottom:6px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center}button{font:700 12px system-ui;padding:8px 10px;border-radius:9px;border:1px solid #666;background:#1a202b;color:#fff}</style></head>
+<body><canvas id="c"></canvas><div id="ui"></div>
+<script type="module">
+// Bina three.js / internet ke: wahi hero-parts.bin, gear.js aur animation jo game use karta hai.
+import { createRig } from './hero-anim.js';
+import { parseHero, compose, DEFAULT_LOOK } from './hero-core.js';
+import { buildWeapon, weaponInfo } from './gear.js';
+const data = parseHero(await (await fetch('./hero-parts.bin')).arrayBuffer()), rig = createRig();
+const cv = document.getElementById('c'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+const N = data.bones.length;
+const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec3 p,n,c;in vec4 bi,bw;uniform mat4 B[${N}],M,VP;uniform bool skin;out vec3 vn,vc;
+void main(){mat4 m=M;if(skin)m=M*(B[int(bi.x)]*bw.x+B[int(bi.y)]*bw.y+B[int(bi.z)]*bw.z+B[int(bi.w)]*bw.w);vn=mat3(m)*n;vc=c;gl_Position=VP*m*vec4(p,1);}`));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float;in vec3 vn,vc;out vec4 o;uniform float metal;
+void main(){vec3 n=normalize(vn);if(!gl_FrontFacing)n=-n;vec3 L=normalize(vec3(.45,.7,.6));float d=max(dot(n,L),0.),f=max(dot(n,normalize(vec3(-.7,.2,.2))),0.);
+vec3 col=vc*(.55+.6*d+.18*f)+metal*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),30.)*.45+vec3(.2,.18,.35)*pow(1.-abs(n.z),3.)*.5;o=vec4(col,1);}`));
+gl.linkProgram(prog); gl.useProgram(prog); gl.enable(gl.DEPTH_TEST);
+const U = n => gl.getUniformLocation(prog, n);
+function upload(m) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  for (const [name, arr, size] of [['p', m.pos, 3], ['n', m.nor, 3], ['c', m.col, 3], ['bi', m.bi, 4], ['bw', m.bw, 4]]) {
+    const at = gl.getAttribLocation(prog, name); if (!arr || at < 0) continue;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(arr), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0);
+  }
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, Uint32Array.from(m.idx), gl.STATIC_DRAW);
+  return { vao, n: m.idx.length, metal: m.metal ? 1 : 0 };
+}
+let meshes = [], weapon = null, wInfo = null, act = 'idle', yaw = 0, look = DEFAULT_LOOK(), elapsed;
+const setLook = l => { look = l; meshes = compose(data, l, rig.B).map(upload); };
+const setWeapon = id => { wInfo = id ? weaponInfo(id) : null; weapon = id ? upload({ ...buildWeapon(id), metal: true }) : null; };
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+const I = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+function draw() {
+  const w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+  gl.viewport(0, 0, w, h); gl.clearColor(.17, .19, .25, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const f = 1 / Math.tan(.25), far = 40, near = .5, P = new Float32Array([f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0]);
+  const T = I(); T[13] = -1.55; T[14] = -8.3;
+  const R = I(); R[0] = Math.cos(yaw); R[2] = -Math.sin(yaw); R[8] = Math.sin(yaw); R[10] = Math.cos(yaw);
+  gl.uniformMatrix4fv(U('VP'), false, mul(P, mul(T, R)));
+  gl.uniformMatrix4fv(U('B[0]'), false, rig.palette);
+  const one = (m, model, skin) => { gl.uniformMatrix4fv(U('M'), false, model); gl.uniform1i(U('skin'), skin); gl.uniform1f(U('metal'), m.metal); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); };
+  for (const m of meshes) one(m, I(), true);
+  if (weapon) for (const [bone, x] of wInfo.offhand ? [[rig.B.wrR, .01], [rig.B.wrL, -.01]] : [[rig.B.wrR, .01]]) { const t = I(); t[12] = x; t[13] = -.12; t[14] = .02; one(weapon, mul(bone.world, t), false); }
+}
+// screenshot ke liye: kisi bhi pose par rok sakte hain
+window.P = {
+  setLook, setWeapon, DEFAULT_LOOK,
+  pose(a, e, y = 0) { act = a; yaw = y; rig.set('idle'); rig.step(.016); rig.set(a); for (let t = Math.max(0, e - 1); t <= e; t += 1 / 60) rig.step(1 / 60, t); draw(); window.P.frozen = true; },
+  frozen: false
+};
+setLook(look);
+const ui = document.getElementById('ui'), add = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; ui.append(b); };
+for (const a of ['idle', 'walk', 'run', 'jump', 'kick']) add(a, () => { setWeapon(null); act = a; elapsed = 0; });
+add('Dagger', () => { setWeapon('iron_dagger'); act = 'dagger'; elapsed = 0; });
+add('Dual daggers', () => { setWeapon('dual_daggers'); act = 'dual'; elapsed = 0; });
+add('Sword', () => { setWeapon('iron_sword'); act = 'sword'; elapsed = 0; });
+for (const [t, s] of [['Armour: none', null], ['Leather', 'leather'], ['Iron', 'iron'], ['Shadow', 'shadow']]) add(t, () => setLook({ ...look, armour: s ? { helmet: s, chest: s, gloves: s, legs: s, boots: s } : {} }));
+let drag = null; cv.onpointerdown = e => drag = e.clientX; onpointerup = () => drag = null; onpointermove = e => { if (drag !== null) { yaw += (e.clientX - drag) * .01; drag = e.clientX; } };
+let last = performance.now();
+(function loop(t) { const dt = Math.min(.035, ((t || last) - last) / 1000); last = t || last; if (!window.P.frozen) { rig.set(act); if (act === 'jump') { elapsed = ((elapsed || 0) + dt) % 1.9; rig.step(dt, elapsed); } else rig.step(dt); draw(); } requestAnimationFrame(loop); })();
+</script></body></html>

@@ -34,9 +34,9 @@ export async function createFX({ scene, getState, camera, player, hero, isRunnin
     }
     ac.resume();
   };
-  const env = (node, vol, dur) => { const g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); node.connect(g).connect(ac.destination); node.start(t); node.stop(t + dur); };
+  const env = (node, vol, dur, src = node) => { const g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); node.connect(g).connect(ac.destination); src.start(t); src.stop(t + dur); };
   const tone = (from, to, dur, vol, type = 'sine') => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(from, ac.currentTime); o.frequency.exponentialRampToValueAtTime(to, ac.currentTime + dur); env(o, vol, dur); };
-  const hiss = (freq, dur, vol) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq; s.connect(f); env(f, vol, dur); };
+  const hiss = (freq, dur, vol) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'bandpass'; f.frequency.value = freq; s.connect(f); env(f, vol, dur, s); };
   const SOUNDS = {
     swing: () => hiss(1800, .18, .35), hit: () => { tone(180, 50, .18, .4, 'square'); hiss(3500, .08, .3); },
     hurt: () => tone(260, 90, .3, .3, 'sawtooth'), step: () => hiss(220, .09, .25), dash: () => hiss(700, .25, .3),
@@ -65,9 +65,10 @@ export async function createFX({ scene, getState, camera, player, hero, isRunnin
 
   /* soft rim light so the face and outline read at game distance */
   if (hero) {
-    const m = hero.mesh.material;
-    m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb*.18 + vec3(.25,.2,.45)*pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.0);\n#include <opaque_fragment>'); };
-    m.needsUpdate = true;
+    for (const m of hero.materials) {
+      m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb*.18 + vec3(.25,.2,.45)*pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.0);\n#include <opaque_fragment>'); };
+      m.needsUpdate = true;
+    }
   }
 
   /* atmosphere: vignette, drifting motes, blade slash */

@@ -83,6 +83,9 @@ import { createWorld, heightAt, blocked, houses } from './level1-world.js';
 import { createRPG } from './rpg/game.js';
 import { loadHero } from './rpg/hero.js';
 import { createFX } from './rpg/polish.js';
+import { createWardrobe } from './rpg/wardrobe.js';
+import { weaponInfo } from './rpg/gear.js';
+import { CLIPS } from './rpg/motion.js';
 const LOWMEM=(navigator.deviceMemory||8)<=4||matchMedia('(pointer:coarse)').matches,MAXDPR=LOWMEM?1:1.5;let fx,frameNo=0,jumpT=0,walkMode=false;const JUMP=.9;
 function doJump(){if(running&&!rpg.busy&&!invOpen&&jumpT<=0){jumpT=JUMP;fx?.sfx('jump')}}
 import { createRemote } from './rpg/remote-host.js';
@@ -112,23 +115,39 @@ function spawnEnemy(x,z,type='goblin'){if(!MONSTERS)return;let g=new THREE.Group
 [[-420,260],[-350,350],[-270,250],[-160,300],[80,250],[170,340],[270,250],[530,300],[700,570],[-700,-330],[-780,-200],[850,-400]].forEach((p,i)=>spawnEnemy(...p,i===11?'brute':'goblin'));
 function toast(t){let el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,2100)}
 function movePlayer(dx,dz){let nx=THREE.MathUtils.clamp(player.position.x+dx,-HALF+8,HALF-8),nz=THREE.MathUtils.clamp(player.position.z+dz,-HALF+8,HALF-8);if(blocked(nx,nz)){if(!blocked(nx,player.position.z))nz=player.position.z;else if(!blocked(player.position.x,nz))nx=player.position.x;else return}player.position.x=nx;player.position.z=nz;player.position.y=heightAt(nx,nz)}
-let hero=null,moving=false,dashing=0,remote=null;
-function doAttack(){if(!running||attackCd>0||rpg.busy||invOpen)return;const w=equipmentStats().weapon;attackCd=.45/(w.speed||1);attackAnim=.45;fx?.sfx('swing');if(rpg.attack(face,w.range||14))fx?.sfx('hit')}
+let hero=null,moving=false,dashing=0,remote=null,wardrobe=null,speedK=0;
+// one-shot body animations: [rig action, shuru, ant (rig seconds), game mein duration]. Hathiyar ke vaar rpg/motion.js ke CLIPS me.
+const EMOTES={hurt:['hurt',0,.42,.4],die:['revive',0,2.4,2.4],drink:['sip',1.3,4.3,1.3],pick:['pick',0,1.05,.9],talk:['wave',0,1.6,1.4],cheer:['cheer',0,1.8,1.8],dash:['dash',0,.4,.32]};
+let emote=null,emoteId=0,comboStep=0,comboAt=0,potionMesh=null,heroSpeed=0;
+function playEmote(name,speed=1){if(emote?.name==='die'&&name!=='die')return;if(CLIPS[name]){emote={name,clip:true,dur:CLIPS[name].dur/speed,t:0,id:++emoteId};return}const[act,from,to,dur]=EMOTES[name];emote={name,act,from,to,dur,t:0,id:++emoteId}}
+function onAnim(kind){if(kind==='hurt'){if(!emote||emote.name==='hurt')playEmote('hurt')}else playEmote({die:'die',use:'pick',talk:'talk',reward:'cheer'}[kind])}
+function animateHero(dt,walking){
+ if(emote){emote.t+=dt;const soft=['pick','talk','cheer','drink'].includes(emote.name);if(emote.t>=emote.dur||soft&&(moving||jumpT>0))emote=null}
+ if(potionMesh)potionMesh.visible=emote?.name==='drink';hero.showWeapon(emote?.name!=='drink');
+ // jump: thoda jhukna -> hawa me upar -> narm landing
+ const je=jumpT>0?.3+(1-jumpT/JUMP)*1.25:0,u=Math.min(1,Math.max(0,(je-.5)/.66));hero.mesh.position.y=jumpT>0?4*u*(1-u)*3.2:0;
+ // walk ki gati ko seemit rakha hai taaki chaal "walk" hi dikhe
+ const inp={speed:moving?(walking?Math.min(heroSpeed,7.5):heroSpeed):0};
+ if(emote){const k=Math.min(1,emote.t/emote.dur);if(emote.clip)inp.action={name:emote.name,t:k,id:emote.id};else inp.body={name:emote.act,e:emote.from+(emote.to-emote.from)*k,id:emote.id}}
+ else if(jumpT>0)inp.body={name:'jump',e:je,id:0};
+ hero.animate(dt,inp)}
+function doAttack(){if(!running||attackCd>0||rpg.busy||invOpen||emote?.name==='die')return;const now=performance.now(),w=equipmentStats().weapon,style=weaponInfo(equippedId('Main Weapon')||'basic_dagger'),combo=style.combo;comboStep=now-comboAt<900?(comboStep+1)%combo.length:0;comboAt=now;playEmote(combo[comboStep],w.speed||1);attackCd=Math.max(style.cooldown,CLIPS[combo[comboStep]].dur*.8)/(w.speed||1);attackAnim=.45;fx?.sfx('swing');if(rpg.attack(face,w.range||style.range))fx?.sfx('hit')}
 function update(dt){
- const play=running&&!rpg.busy&&!invOpen;
+ const play=running&&!rpg.busy&&!invOpen&&!wardrobe?.open;
  attackCd=Math.max(0,attackCd-dt);dashCd=Math.max(0,dashCd-dt);attackAnim=Math.max(0,attackAnim-dt);dashing=Math.max(0,dashing-dt);
  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0),l=Math.hypot(ix,iz);
  const pad=remote?.stick();
  if(pad){const sy=Math.sin(cameraYaw),cy_=Math.cos(cameraYaw);ix=sy*pad.y-cy_*pad.x;iz=cy_*pad.y+sy*pad.x;l=Math.hypot(ix,iz)}
- moving=play&&l>0;jumpT=Math.max(0,jumpT-dt);const walking=walkMode||(!!pad&&l<.65);
+ moving=play&&l>0&&emote?.name!=='die';speedK=moving?Math.min(1,speedK+dt*6):0;jumpT=Math.max(0,jumpT-dt);const walking=walkMode||(!!pad&&l<.65);
  if(moving){ix/=l;iz/=l;face=Math.atan2(ix,iz);
-  if(keys.shift&&dashCd<=0&&rpg.useStamina(25)){dashCd=.8;dashing=.18}
-  const sp=dashing>0?120:getMoveSpeed()*(walking?.45:1);movePlayer(ix*sp*dt,iz*sp*dt);
+  if(keys.shift&&dashCd<=0&&rpg.useStamina(25)){dashCd=.8;dashing=.18;playEmote('dash')}
+  const sp=dashing>0?120:getMoveSpeed()*(walking?.45:1)*(.35+.65*speedK);heroSpeed=sp;movePlayer(ix*sp*dt,iz*sp*dt);
   legL.rotation.x=Math.sin(performance.now()*.012)*.5;legR.rotation.x=-legL.rotation.x}
  player.rotation.y+=Math.atan2(Math.sin(face-player.rotation.y),Math.cos(face-player.rotation.y))*Math.min(1,dt*14);
  if(hero){ // the v67 character's own animations
-  if(attackAnim>0)hero.update(dt,'sword',1.0+(1-attackAnim/.45)*.6);else if(jumpT>0)hero.update(dt,'jump',(1-jumpT/JUMP)*1.9);else hero.update(dt,dashing>0?'run':moving?(walking?'walk':'run'):'idle')}
- let cx=player.position.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*34,cz=player.position.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*34,cy=player.position.y+13+Math.sin(cameraPitch)*34;camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+6,player.position.z);
+  animateHero(dt,walking)}
+ let cx=player.position.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*34,cz=player.position.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*34,cy=Math.max(heightAt(cx,cz)+2.5,player.position.y+13+Math.sin(cameraPitch)*34);camera.position.lerp(new THREE.Vector3(cx,cy,cz),1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+6+Math.max(0,.1-cameraPitch)*40,player.position.z);
+ wardrobe?.camera(camera,player,face);
  fx?.frame(dt,moving);
  if(!running)return;
  portal.rotation.y+=dt*.5;ring.rotation.z+=dt*.8;
@@ -140,7 +159,7 @@ let perfWindow=0,perfFrames=0,renderScale=1;
 function loop(t){let dt=Math.min((t-last)/1000||0,.035);last=t;if(fx?.paused){requestAnimationFrame(loop);return}update(dt);if(frameNo++%8===0)drawMap($('minimap'));world.render(player.position);if(!loaded){loaded=true;window.gameLoad(100,'Ho gaya')}perfWindow+=dt;perfFrames++;if(perfWindow>=2){let fps=perfFrames/perfWindow;perfWindow=0;perfFrames=0;if(fps<34&&renderScale>.6){renderScale=Math.max(.6,renderScale-.08);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,MAXDPR))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}else if(fps>53&&renderScale<1){renderScale=Math.min(1,renderScale+.04);renderer.setPixelRatio(Math.max(.65,Math.min(devicePixelRatio,MAXDPR))*renderScale);renderer.setSize(innerWidth,innerHeight,false)}}requestAnimationFrame(loop)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,MAXDPR))});
 addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(!e.repeat){if(k==='j')doJump();if(k==='c')walkMode=!walkMode}if(k===' '){e.preventDefault();doAttack()}if(k==='m'){$('mapModal').style.display=$('mapModal').style.display==='grid'?'none':'grid';drawMap($('worldmap'),true)}if(k==='escape')rpg.close();if(k==='e'&&!e.repeat&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30){if(rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else toast('THE PORTAL IS DORMANT — REACH LEVEL 2 AT THE GUILD')}else rpg.interact()}if(k==='q'&&!e.repeat)drinkPotion();if(k==='1')quickEquip(['iron_dagger','basic_dagger']);if(k==='2')quickEquip(['iron_sword'])});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let dragging=false,px=0,py=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;if(e.button===0&&e.detail>0&&running&&innerWidth>720)doAttack()});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging||innerWidth<=720)return;cameraYaw-=(e.clientX-px)*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-py)*.003,-.15,.85);px=e.clientX;py=e.clientY});
+let dragging=false,px=0,py=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;px=e.clientX;py=e.clientY;if(e.button===0&&e.detail>0&&running&&innerWidth>720)doAttack()});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(!dragging||innerWidth<=720)return;cameraYaw-=(e.clientX-px)*.004;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-py)*.003,-.6,1.2);px=e.clientX;py=e.clientY});
 document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k===' ')doAttack()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 $('play').onclick=()=>{$('start').style.display='none';$('inventoryButton').style.display='block';fx?fx.intro(()=>rpg.start()):(running=true,rpg.start())};$('closeMap').onclick=()=>$('mapModal').style.display='none';$('nextLevel').onclick=()=>location.href='levels/level-2.html';$('replayLevel').onclick=()=>{$('levelComplete').style.display='none';running=true};
 
@@ -163,6 +182,10 @@ const ITEM_DB={
  void_blade:{name:'Void Blade',cat:'Weapons',rarity:'Legendary',desc:'A fractured blade carrying the cold of the void.',damage:58,speed:1.12,crit:16,slot:'Main Weapon',kind:'weapon',color:0x5e38b8},
  dual_daggers:{name:'Dual Daggers',cat:'Weapons',rarity:'Rare',desc:'Twin blades built for swift, precise strikes.',damage:19,speed:1.35,crit:15,slot:'Main Weapon',kind:'weapon',color:0x93b7c7},
  arcane_staff:{name:'Arcane Staff',cat:'Weapons',rarity:'Rare',desc:'A channel for old magic and distant attacks.',damage:29,speed:.9,crit:9,slot:'Main Weapon',kind:'weapon',color:0x63c8d9,range:85},
+ iron_hammer:{name:'Iron War Hammer',cat:'Weapons',rarity:'Rare',desc:'Slow, but it lands like a falling tower.',damage:32,speed:0.9,crit:8,slot:'Main Weapon',kind:'weapon',color:0x8e99a8},
+ titan_hammer:{name:'Titan Hammer',cat:'Weapons',rarity:'Legendary',desc:'A hammer forged for giants.',damage:66,speed:0.85,crit:14,slot:'Main Weapon',kind:'weapon',color:0x4a3d6b},
+ hunter_bow:{name:'Hunter Bow',cat:'Weapons',rarity:'Uncommon',desc:'Strikes from a distance.',damage:12,speed:1,crit:10,slot:'Main Weapon',kind:'weapon',color:0x8a5a32,range:85},
+ shadow_bow:{name:'Shadow Bow',cat:'Weapons',rarity:'Epic',desc:'Its arrows leave no shadow.',damage:40,speed:1.05,crit:15,slot:'Main Weapon',kind:'weapon',color:0x5e38b8,range:95},
  rebirth_blade:{name:'Legendary Rebirth Blade',cat:'Weapons',rarity:'Mythic',desc:'The blade of a soul returned from the edge of oblivion.',damage:82,speed:1.18,crit:22,slot:'Main Weapon',kind:'weapon',color:0xf2c56b},
  iron_helm:{name:'Iron Warden Helm',cat:'Armour',rarity:'Uncommon',desc:'A battered helm that turns aside glancing blows.',slot:'Helmet',def:3,hp:5},
  warden_chest:{name:'Warden Chestplate',cat:'Armour',rarity:'Rare',desc:'Layered plates over hardened leather.',slot:'Chest Armour',def:8,hp:18},
@@ -217,11 +240,10 @@ function applyEquipmentVisuals(){
  const id=equippedId('Main Weapon'),it=ITEM_DB[id]||ITEM_DB.basic_dagger;
  // Keep the existing character and animations intact; add a light procedural weapon in the right hand.
  if(blade)blade.visible=false;if(bladeHandle)bladeHandle.visible=false;
- const g=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:it.color||0xaab4c4,metalness:.72,roughness:.28,emissive:it.color||0x222222,emissiveIntensity:.12});
- const h=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.4,6),mat(0x493426));h.position.y=-1.5;g.add(h);
- const b=new THREE.Mesh(new THREE.BoxGeometry(id==='ancient_greatsword'||id==='rebirth_blade'?.75:.38,.24,id==='ancient_greatsword'||id==='rebirth_blade'?7:it.len||5.2),metal);b.position.set(0,1.3,.1);b.rotation.x=.25;g.add(b);
- const guard=new THREE.Mesh(new THREE.BoxGeometry(1.3,.25,.35),metal);guard.position.y=-.15;g.add(guard);
- if(hero){const len=b.geometry.parameters?.depth||it.len||2.6;h.position.set(0,0,0);h.rotation.x=Math.PI/2;guard.position.set(0,0,.8);guard.scale.set(1,1.6,1);b.rotation.x=0;b.position.set(0,0,.8+len/2);g.scale.setScalar(1/3.8);const d=/dagger/.test(id)&&fx?.dagger();if(d){g.clear();g.scale.setScalar(1);g.add(d)}hero.hand.add(g)}else{g.position.set(3.3,5.2,2.1);g.rotation.x=.3;player.add(g)}equipVisuals.push(g);
+ if(hero){ // har hathiyar rpg/gear.js se banta hai; hero.equip dual/kaman sambhalta hai
+  hero.equip(id,/dagger/.test(id)&&fx?.dagger()?()=>fx.dagger():null);
+  wardrobe?.refresh();
+ }else{const g=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:it.color||0xaab4c4,metalness:.72,roughness:.28});addMesh(new THREE.BoxGeometry(.38,.24,it.len||5.2),metal,0,0,2,g);g.position.set(3.3,5.2,2.1);player.add(g);equipVisuals.push(g)}
  // Basic armour silhouettes are deliberately subtle and do not replace Aryan's rig.
  const armourMat=new THREE.MeshStandardMaterial({color:0x596070,metalness:.55,roughness:.48});
  if(!hero&&equippedId('Helmet')){let helm=new THREE.Mesh(new THREE.SphereGeometry(1.5,10,8,0,Math.PI*2,0,Math.PI*.55),armourMat);helm.position.set(0,9.65,-.08);player.add(helm);equipVisuals.push(helm)}
@@ -304,11 +326,14 @@ const bag={qty,add:(id,n)=>addItem(id,n),remove:removeItem,gear:equipmentStats,s
  startKit(){try{const old=localStorage.getItem(INV_KEY);if(old)localStorage.setItem(INV_KEY+'_backup',old)}catch(e){}
   inv.items={};inv.unique=[];inv.coins=0;for(const k of EQUIP_SLOTS)inv.equipped[k]=null;inv.equipped['Main Weapon']='basic_dagger';invSave()}};
 function quickEquip(ids){if(!running||rpg.busy)return;const id=ids.find(i=>qty(i)>0);if(id&&equippedId('Main Weapon')!==ids[0])equipItem(id)}
-function drinkPotion(){fx?.sfx('potion');if(!running||rpg.busy)return;const id=['basic_potion','small_potion','greater_potion'].find(i=>qty(i)>0);if(id)useItem(id);else toast('NO HEALING POTIONS')}
+function drinkPotion(){fx?.sfx('potion');if(!running||rpg.busy)return;const id=['basic_potion','small_potion','greater_potion'].find(i=>qty(i)>0);if(id){const had=qty(id);useItem(id);if(qty(id)<had&&hero)playEmote('drink')}else toast('NO HEALING POTIONS')}
 let rpg=null;
 invLoad();addInventoryUI();
-rpg=createRPG({scene,world,camera,player,heightAt,blocked,houses,bag,toast,storage:localStorage,setRunning:v=>running=v,isRunning:()=>running,releaseKeys:()=>{for(const k in keys)keys[k]=false}});
-try{hero=await loadHero(player);for(const o of [torso,headP,hood,armL,armR,legL,legR,blade,bladeHandle,player.children[1]])o.visible=false}catch(err){console.warn('Character file could not load; using the simple figure.',err)}
+// testing: index.html?arsenal=1 kholne par saare hathiyar inventory me aa jaate hain
+if(new URLSearchParams(location.search).has('arsenal'))for(const id of Object.keys(ITEM_DB))if(ITEM_DB[id].kind==='weapon'&&!qty(id))addItem(id,1);
+rpg=createRPG({scene,world,camera,player,heightAt,blocked,houses,bag,toast,storage:localStorage,setRunning:v=>running=v,isRunning:()=>running,releaseKeys:()=>{for(const k in keys)keys[k]=false},onAnim});
+try{hero=await loadHero(player);potionMesh=new THREE.Group();addMesh(new THREE.CylinderGeometry(.045,.055,.14,10),mat(0xd92b3c,.3),0,0,0,potionMesh);addMesh(new THREE.CylinderGeometry(.018,.022,.05,8),mat(0xe8d9b0),0,.095,0,potionMesh);potionMesh.visible=false;hero.hand.add(potionMesh);for(const o of [torso,headP,hood,armL,armR,legL,legR,blade,bladeHandle,player.children[1]])o.visible=false}catch(err){console.warn('Character file could not load; using the simple figure.',err)}
+if(hero)wardrobe=createWardrobe({hero,storage:localStorage,getEquipped:equippedId,canOpen:()=>running&&!rpg.busy&&!invOpen,releaseKeys:()=>{for(const k in keys)keys[k]=false}});
 fx=await createFX({scene,getState:()=>rpg.state,camera,player,hero,isRunning:()=>running,setRunning:v=>running=v,releaseKeys:()=>{for(const k in keys)keys[k]=false},getFace:()=>face});
 applyEquipmentVisuals();renderInventory();
 $('rpgUse').onclick=()=>drinkPotion();$('rpgAct').onclick=()=>{if(running&&!invOpen){if(Math.hypot(player.position.x-440,player.position.z-515)<30&&rpg.state.level>=2){running=false;$('levelComplete').style.display='grid'}else rpg.interact()}};$('rpgMap').onclick=()=>{$('mapModal').style.display='grid';drawMap($('worldmap'),true)};
@@ -316,9 +341,9 @@ $('newGame').onclick=()=>{if(confirm('Level 1 ki saari progress mit jayegi. New 
 const actNow=()=>$('rpgAct').onclick();
 remote=createRemote({
  press(c){if(!running)return;if(c==='atk')doAttack();else if(c==='jump')doJump();else if(c==='walk')walkMode=!walkMode;else if(c==='act')actNow();else if(c==='potion')drinkPotion();else if(c==='bag')toggleInventory(true);else if(c==='map')$('rpgMap').onclick()},
- back(){if($('pairBox').classList.contains('open'))$('pairBox').classList.remove('open');else if(invOpen)toggleInventory(false);else if($('mapModal').style.display==='grid')$('mapModal').style.display='none';else if(rpg.busy)rpg.close();else if($('levelComplete').style.display==='grid')$('replayLevel').onclick()},
+ back(){if(wardrobe?.open)wardrobe.toggle(false);else if($('pairBox').classList.contains('open'))$('pairBox').classList.remove('open');else if(invOpen)toggleInventory(false);else if($('mapModal').style.display==='grid')$('mapModal').style.display='none';else if(rpg.busy)rpg.close();else if($('levelComplete').style.display==='grid')$('replayLevel').onclick()},
  hold(k,on){keys[k]=on},
- look(dx,dy){if(!running||rpg.busy||invOpen)return;cameraYaw-=dx*.008;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.15,.85)}
+ look(dx,dy){if(!running||rpg.busy||invOpen)return;cameraYaw-=dx*.008;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.6,1.2)}
 });
 requestAnimationFrame(loop);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='i'&&!e.repeat){e.preventDefault();toggleInventory()}if(e.key==='Escape'&&invOpen)toggleInventory(false)});

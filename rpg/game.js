@@ -163,6 +163,7 @@ export function createRPG(ctx) {
     if (invul > 0 || !isRunning()) return;
     const n = R.damage(atk, stats().defence);
     S.hp = Math.max(0, S.hp - n); invul = .6; hurtFlash = .25; toast(`${who} hits you  -${n} HP`);
+    ctx.onAnim?.(S.hp <= 0 ? 'die' : 'hurt');
     if (S.hp <= 0) {
       player.position.set(spot.x, gy, spot.z - 18); S.hp = stats().maxHP; save();
       dialogue('You collapsed…', 'The villagers carried you back to the Guild. Your items and mission progress are safe.');
@@ -222,7 +223,7 @@ export function createRPG(ctx) {
     if (!r.ok) return dialogue('Lyra · Receptionist', r.msg);
     if (r.levelUp) levelUp();
     save();
-    dialogue('Lyra · Receptionist', `Well done! ${r.reward} Guild Points have been added to your card.` + (r.levelUp ? ' You are now Level 2, and Level 2 missions are open on the board.' : ''), [['Visit shop', shop]]);
+    ctx.onAnim?.('reward'); dialogue('Lyra · Receptionist', `Well done! ${r.reward} Guild Points have been added to your card.` + (r.levelUp ? ' You are now Level 2, and Level 2 missions are open on the board.' : ''), [['Visit shop', shop]]);
   }
   function levelUp() {
     localStorage.setItem('shadowRebirthLevel2Unlocked', 'yes');
@@ -265,7 +266,7 @@ export function createRPG(ctx) {
     for (const h of herbs) if (h.wait <= 0) test({ x: h.x, z: h.z, text: 'Pick Medical Herb', run: () => { h.wait = 60; h.g.visible = false; bag.add('medical_herb', 1); save(); } }, 9);
     return best;
   }
-  function interact() { if (modalOpen) return close(); if (near && isRunning()) near.run(); }
+  function interact() { if (modalOpen) return close(); if (near && isRunning()) { ctx.onAnim?.(/^talk/i.test(near.text) ? 'talk' : 'use'); near.run(); } }
 
   /* ---------- HUD ---------- */
   let hudTimer = 0, lastHTML = '';

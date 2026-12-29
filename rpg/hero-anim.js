@@ -1,4 +1,4 @@
-// GENERATED from game_character_v67_detail.html (tools/build-hero): the character's own skeleton and animation code.
+// From game_character_v67_detail.html: the character's own skeleton and animation code, plus dagger/dual combat.
 export function createRig(){
 const CUP_RIM=[(228-244)/530,(726-789)/530,36/530];
 const {PI,sin,cos,abs,max,min,exp,sqrt,hypot,atan2,sign}=Math;
@@ -75,7 +75,7 @@ function pose(act,t,e){
    ik=true;off=[.04,-.02,0];feet={L:foot(-1,-.27,.09,-.32),R:foot(1,.21,-.03,.1)};
    hands.R={at:[.34,1.72,-.02],f:[-.45,-.85,.15],n:[-1,.2,.1],pole:[1,.1,-.45]};q.lids=1}
 
- if(act=='walk'||act=='run'){const run=act=='run',G_=run?RUN:WALK,ph=t*(run?1.42:.9),sw=cos(ph*2*PI),s2=sin(ph*2*PI);open=ARM_A*(run?.42:.3);stance=LEG_A*.82;
+ if(act=='walk'||act=='run'){const run=act=='run',G_=run?RUN:WALK,ph=t*(run?1.42:.9),sw=cos(ph*2*PI),s2=sin(ph*2*PI);open=ARM_A*(run?.65:.45);stance=LEG_A*.82;
    for(const [k,o,s] of [['L',0,-1],['R',.5,1]]){const p=ph+o;set('hp'+k,key(G_.hp,p)*D);set('kn'+k,key(G_.kn,p)*D);set('an'+k,key(G_.an,p)*D);
     // baanh ulte pair ke saath, kohni thodi der se (follow-through)
     const a=sin((p-.25)*2*PI),lag=sin((p-.33)*2*PI);
@@ -89,16 +89,16 @@ function pose(act,t,e){
  if(act=='jump'){ik=true;
    const hy=kv(e,[[0,-.02],[.34,-.36],[.5,.03],[.55,.06],[1.07,.02],[1.16,-.03],[1.3,-.32],[1.55,-.08],[1.9,-.02]]),u=clamp((e-.5)/.66),air=4*u*(1-u),
      lift=kv(e,[[0,0],[.5,0],[.84,.22],[1.06,.05],[1.16,0]]),lean=kv(e,[[0,0],[.34,.42],[.52,-.06],[.84,.06],[1.16,.1],[1.32,.36],[1.9,0]]),
-     tip=kv(e,[[0,0],[.34,.12],[.52,.75],[.84,.3],[1.08,.45],[1.18,0]]),arm=kv(e,[[0,0],[.34,.95],[.56,-2.0],[.84,-2.15],[1.16,-1],[1.32,-.75],[1.9,0]]);
+     tip=kv(e,[[0,0],[.34,.12],[.52,.75],[.84,.3],[1.08,.45],[1.18,0]]),arm=kv(e,[[0,0],[.34,.95],[.56,-1.7],[.84,-1.8],[1.16,-1],[1.32,-.75],[1.9,0]]);
    off=[0,hy+air*.52,-lean*.1];float=air>0?1:0;
    feet={L:foot(-1,-.24,lift*.35,-.1,air*.52+lift,tip),R:foot(1,.24,lift*.05,.1,air*.52+lift*.85,tip)};
    set('hips',lean*.35);set('spine',lean*.4);set('chest',lean*.3);set('neck',-lean*.3);set('head',-lean*.4);
-   for(const [k,s] of [['L',-1],['R',1]]){set('sh'+k,arm,0,s*(.1+air*.25));set('el'+k,kv(e,[[0,-.14],[.34,-.45],[.56,-.4],[.84,-.55],[1.32,-.8],[1.9,-.14]]))}}
+   for(const [k,s] of [['L',-1],['R',1]]){set('sh'+k,arm,0,s*(.1+air*.25));set('el'+k,kv(e,[[0,-.14],[.34,-.45],[.56,-.6],[.84,-.75],[1.32,-.8],[1.9,-.14]]))}}
 
  if(act=='flip'){const tuck=kv(e,[[0,0],[.55,0],[.86,1],[1.18,1],[1.42,0]]),u=clamp((e-.5)/.98),air=4*u*(1-u),
      hy=kv(e,[[0,-.02],[.34,-.4],[.5,.03],[1.48,-.02],[1.62,-.38],[1.85,-.1],[2.1,-.02]]),
      lean=kv(e,[[0,0],[.34,.5],[.52,-.3],[.86,.5],[1.18,.5],[1.46,0],[1.62,.45],[2.1,0]]),
-     arm=kv(e,[[0,0],[.34,1.05],[.56,-2.4],[.88,-1.15],[1.18,-1.15],[1.5,-1.5],[1.62,-.8],[2.1,0]]);
+     arm=kv(e,[[0,0],[.34,1.05],[.56,-2.0],[.88,-1.15],[1.18,-1.15],[1.5,-1.5],[1.62,-.8],[2.1,0]]);
    off=[0,hy+air*.9,0];spin=-kv(e,[[.5,0],[.78,1.25],[1.1,4.2],[1.48,2*PI]]);
    for(const [k,s] of [['L',-1],['R',1]]){set('sh'+k,arm,0,s*.16*(1-tuck));set('el'+k,-.2-tuck*1.35)}
    set('spine',lean*.45);set('chest',lean*.35);set('head',-lean*.15+tuck*.25);
@@ -158,6 +158,34 @@ function pose(act,t,e){
    const sp=kv(c,[[0,0],[1,1],[1.55,.6],[2.5,1],[3.2,1],[4.2,0]]);
    hands.L={at:lerp3([-.16,2.02,.3],[-.55,1.75,-.05],sp),f:unit(lerp3([.3,.8,.5],[-.4,-.55,.3],sp)),n:[1,0,0],pole:[-.6,-.7,-.3]};fist('L',-1,.7)}
 
+ if(act=='dagger'||act=='dual'){ik=true;const c=e%4.8,dual=act=='dual',
+     //  t      haath (x,y,z)         blade ki disha        kamar yaw, aage, neeche
+     R=[[0,   [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [.2,  [.56,2.12,.12,  .7,.45,.55,    .45,0,-.1]],
+        [.45, [-.24,1.78,.62, -.85,0,.52,   -.6,.14,-.18]],
+        [.7,  [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [1.2, [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [1.4, [-.26,2.02,.34,-.9,.25,.35,   -.65,0,-.12]],
+        [1.65,[.64,1.86,.44,  .9,0,.43,      .5,.12,-.18]],
+        [1.9, [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [2.4, [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [2.6, [.4,1.66,-.06,   0,.05,1,      .55,-.04,-.14]],
+        [2.82,[.08,1.9,.96,    0,0,1,       -.65,.24,-.26]],
+        [3.1, [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [3.6, [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]],
+        [3.85,[.24,2.74,.16,   0,.55,.83,    .25,-.06,0]],
+        [4.12,[.06,1.42,.74,   0,-.75,.66,  -.35,.26,-.38]],
+        [4.8, [.24,1.74,.42, -.15,.45,.88,  -.3,0,-.12]]],
+     v=kf(c,R),yaw=v[6],fwd=v[7],dn=v[8];
+   off=[0,dn+br*.006,fwd];
+   set('hips',.05,yaw*.5);set('spine',.1+fwd*.5,yaw*.25);set('chest',.07+fwd*.4,yaw*.3);set('neck',0,-yaw*.45);set('head',0,-yaw*.5);
+   feet={L:foot(-1,-.22,.3+fwd*.35,.08),R:foot(1,.27,-.3,.7,0,.14+max(0,fwd)*1.2)};
+   const grip=(k,s,a)=>{const at=a.slice(0,3),blade=unit(a.slice(3,6));let f=sub(at,[s*.2,2.0,0]);f=unit(sub(f,mulv(blade,dot3(f,blade))));
+     hands[k]={at,f,n:unit(cross(f,blade)),pole:[s*.75,-.65,-.15]};fist(k,s,1)};
+   grip('R',1,v);
+   if(dual){const m=kf((c+1.2)%4.8,R);grip('L',-1,[-m[0],m[1],m[2],-m[3],m[4],m[5]])}
+   else{hands.L={at:[-.2,2.02,.36],f:unit([.25,.85,.45]),n:[1,0,-.1],pole:[-.5,-.85,-.2]};fist('L',-1,.8)}}
+
  if(act=='sip'){ik=true;const c=e%6.4,
      up=kv(c,[[0,0],[.9,0],[2.05,1],[3.7,1],[4.9,0]]),tip=kv(c,[[0,0],[1.9,0],[2.5,1],[3.3,1],[3.8,0]]),
      gulp=bump(c,2.65,.1)+bump(c,3.1,.1),ah=bump(c,5.15,.35);
@@ -178,6 +206,42 @@ function pose(act,t,e){
    set('fgR',0,0,-1.3);set('ftR',0,0,-1.35);set('thR',.15,0,.2);set('fgL',0,0,1.25);set('ftL',0,0,1.3);set('thL',0,0,-.2);
    flex.flash=burst&&d<.07}
 
+ // ---- game ke one-shot animations (e = seconds) ----
+ if(act=='dash'){const a=kv(e,[[0,0],[.08,1],[.25,1],[.4,0]]);open=ARM_A*.5;
+   off=[0,-.2*a,0];set('spine',.35*a);set('chest',.25*a);set('head',-.45*a);
+   for(const [k,s] of [['L',-1],['R',1]]){set('sh'+k,1.1*a,0,s*.25*a);set('el'+k,-.3)}
+   set('hpL',-1.1*a);set('knL',1.2*a);set('hpR',.5*a);set('knR',.5*a)}
+
+ if(act=='hurt'){ik=true;const a=kv(e,[[0,0],[.07,1],[.18,.8],[.42,0]]);
+   off=[0,-.09*a,-.1*a];set('spine',-.22*a);set('chest',-.3*a,.2*a);set('head',-.35*a,-.2*a);
+   for(const [k,s] of [['L',-1],['R',1]]){set('sh'+k,.45*a,0,s*.55*a);set('el'+k,-.9*a-.15)}
+   feet={L:foot(-1,-.23,.08,-.14),R:foot(1,.25,-.2*a,.25)}}
+
+ if(act=='pick'){ik=true;const a=kv(e,[[0,0],[.35,1],[.65,1],[1.05,0]]);
+   off=[0,-.55*a,-.08*a];set('hips',.35*a);set('spine',.4*a);set('chest',.3*a);set('head',-.2*a);
+   set('shL',-.25*a);set('elL',-.4);set('shR',-.9*a);set('elR',-.25-.2*a);
+   feet={L:foot(-1,-.23,.18,-.14),R:foot(1,.23,-.2,.14,0,.5*a)}}
+
+ if(act=='wave'){ik=true;const a=kv(e,[[0,0],[.45,1],[1.3,1],[1.8,0]]),w=sin((e-.45)*11)*kv(e,[[.3,0],[.55,1],[1.2,1],[1.4,0]]);
+   off=[0,-.02,0];set('head',.04,.05,.06*a);set('chest',br*.014,.05*a);feet={L:foot(-1,-.23,0,-.12),R:foot(1,.23,0,.12)};
+   // kohni neeche-bahar, hatheli saamne; forearm kohni se hilta hai
+   hands.R={at:add(lerp3([.40,1.50,.03],[.60+.11*w,2.42-.02*abs(w),.20],a),[0,0,.3*sin(a*PI)]),
+     f:unit(add(lerp3([.1,-1,.04],[.08+.4*w,1,.06],a),[0,0,.9*sin(a*PI)])),n:unit(lerp3([-1,0,0],[0,0,1],a)),pole:lerp3([.35,-.3,-1],[.55,-1,.05],a)};
+   set('shL',0);set('elL',-.2)}
+
+ if(act=='cheer'){ik=true;const a=kv(e,[[0,0],[.45,1],[1.35,1],[1.8,0]]),hop=abs(sin(e*7))*a;
+   off=[0,.06*hop-.04*a,0];set('chest',-.1*a);set('head',-.2*a);
+   for(const [k,s] of [['L',-1],['R',1]]){
+     hands[k]={at:add(lerp3([s*.40,1.50,.03],[s*.54,2.64+.08*hop,.16],a),[0,0,.34*sin(a*PI)]),
+       f:unit(add(lerp3([s*.1,-1,.04],[s*.1,1,.08],a),[0,0,.9*sin(a*PI)])),n:unit(lerp3([-s,0,0],[-s*.4,0,1],a)),pole:lerp3([s*.35,-.3,-1],[s,-.55,-.05],a)};fist(k,s,a)}
+   feet={L:foot(-1,-.25,0,-.14,.04*hop),R:foot(1,.25,0,.14,.04*hop)}}
+
+ if(act=='revive'){ // girna -> leta rehna -> uthna
+   const lie=kv(e,[[0,0],[.45,1],[1.5,1],[2.3,0]]),sit=kv(e,[[1.5,0],[1.9,1],[2.4,0]]);
+   off=[0,-1.42*lie,0];spin=-PI/2*lie;float=lie>.02?1:0;
+   for(const [k,s] of [['L',-1],['R',1]]){set('sh'+k,-.2*sit,0,s*.5*lie);set('el'+k,-.2-.7*sit);set('hp'+k,-.7*sit,0,s*.05);set('kn'+k,1.3*sit+.05)}
+   set('spine',.4*sit);set('head',.2*sit,.25*lie);if(e>.4&&e<1.3)q.lids=1}
+
  for(const [k,s] of [['L',-1],['R',1]]){q['sh'+k][2]-=s*open;q['hp'+k][2]+=-s*-stance*-1;q['an'+k][2]+=s*stance}
  return{q,off,spin,float,ik,feet,hands,flex}}
 
@@ -188,7 +252,7 @@ function clavicle(P,tq){
  for(const [k,s] of [['L',-1],['R',1]]){const H=P.hands[k];let up,fwd;
   if(H){const at=H.cup?[0,2.4,.3]:H.at;up=clamp((at[1]-(2.05+P.off[1]))/.55);fwd=clamp((at[2]-.3)/.5)}
   else{const d=qrot(tq['sh'+k],unit(B['el'+k].l));up=clamp((d[1]+.75)/1.5);fwd=clamp(d[2])*.6}
-  tq['cl'+k]=quat([0,-s*fwd*.2,s*up*.27])}}
+  tq['cl'+k]=quat([0,-s*fwd*.2,s*up*(.27+.16*up)])}}
 function solveIK(P,tq,hipPos){
  const W_={},world=b=>{if(W_[b.name])return W_[b.name];if(!b.p)return W_[b.name]={p:hipPos,q:tq[b.name]};const w=world(b.p);return W_[b.name]={p:add(w.p,qrot(w.q,b.l)),q:qm(w.q,tq[b.name])}};
  const reset=()=>{for(const k in W_)delete W_[k]};
@@ -248,7 +312,10 @@ function step(dt,snap){clock+=dt;const P=pose(act,clock,clock-t0),fast=act!='idl
 }
 const mul=(a,b,o=new Float32Array(16))=>{for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
 const palette=new Float32Array(16*bones.length),DQ=new Float32Array(8*bones.length),meshes=[];
-return{bones,B,palette,
+// motion.js (smooth movement + hathiyar) isi skeleton aur IK ko use karta hai
+const kit={bones,B,pose,quat,slerp,qm,qc,clavicle,solveIK,solve,foot,hipsRest,compose,mul,
+ root(spin,hipY){root.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);if(spin){const c=hipY+.1,cs=cos(spin),sn=sin(spin);root.set([1,0,0,0,0,cs,sn,0,0,-sn,cs,0,0,c*(1-cs),-c*sn,1])}}};
+return{bones,B,palette,kit,
  set(a){if(a!==act){act=a;t0=clock}},
  step(dt,elapsed){if(elapsed!==undefined)t0=clock+dt-elapsed;step(dt)}};
 }

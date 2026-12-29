@@ -18,7 +18,7 @@ New files
   rpg/game.js       guild, NPCs, monsters, herbs, markers, windows
   rpg/hero.js       loads and animates the v67 character
   rpg/hero-anim.js  skeleton and animations copied from the character file
-  rpg/hero.bin      character mesh reduced to about 70k triangles (1.3 MB)
+  rpg/hero-parts.bin character body and every outfit as separate parts (4.3 MB)
 
 Saves: shadowRebirthRPG_v1 (progress) + existing shadowRebirthInventory_v1 (items).
 An older inventory is copied to shadowRebirthInventory_v1_backup before the first new game.

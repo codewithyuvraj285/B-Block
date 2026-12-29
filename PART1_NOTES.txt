@@ -1,0 +1,24 @@
+B-BLOCK — PART 1: CHARACTER, KAPDE, ARMOUR, DAGGER + SWORD (Chapter 1 / index.html)
+
+Controls
+  WASD move   C walk/run   J jump   Space attack (combo)   Shift dash
+  1 dagger    2 sword      I inventory   O wardrobe (ya WARDROBE button)
+
+Preview (kapde/armour/moves bina internet ke): server chalao, phir http://localhost:8000/rpg/preview.html
+
+Naya hathiyar: rpg/gear.js ke WEAPONS me ek line (type: dagger, dual, sword, great, staff),
+aur index.html ke ITEM_DB me us id ka item.
+Naya armour style: rpg/gear.js ke ARMOUR me ek line.
+
+Files
+  rpg/hero-parts.bin  body + 21 kapde (rpg/character.html se nikale gaye)
+  rpg/hero-core.js    kapde/armour jodna
+  rpg/gear.js         hathiyar + armour
+  rpg/wardrobe.js     wardrobe screen (save: shadowRebirthLook_v1)
+  rpg/hero-anim.js    dagger aur dual dagger moves jode
+  rpg/preview.html    preview
+
+Test kiya: preview me render; game code ko Three.js ke stand-in ke saath chalaya (load, move, jump,
+attack, wardrobe, inventory - koi code error nahi). Asli Three.js ke saath aur phone par test NAHI hua.
+
+Part 2 (baaki): spear, axe, bow, hammer aur unke moves; chapter 2-10 me yahi character.
